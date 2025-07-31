@@ -38,6 +38,7 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
 
     const handleSave = () => {
         // In a real app, you would save the `html` and `templateName` to your database.
+        console.log({ templateId: params.id, name: templateName, format: html });
         toast({
             title: "Template Saved",
             description: `The format for "${templateName}" has been updated.`
@@ -49,9 +50,9 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
             <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                      <Button variant="outline" size="sm" asChild>
-                        <Link href="/manage/document">
+                        <Link href={`/manage/document/${params.id}`}>
                             <ChevronLeft className="mr-2 h-4 w-4" />
-                            Back to Documents
+                            Back to Template
                         </Link>
                     </Button>
                     <h1 className="text-3xl font-bold font-headline mt-2">Template Editor</h1>
@@ -68,7 +69,7 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
                     <Card>
                         <CardHeader>
                            <CardTitle>Document Content</CardTitle>
-                           <CardDescription>Use the editor below to define the structure and content of your document. The editor styles may not load if the package has issues, but the functionality remains.</CardDescription>
+                           <CardDescription>Use the editor below to define the structure and content of your document. You can use placeholders to insert dynamic data.</CardDescription>
                         </CardHeader>
                         <CardContent>
                              <Editor 

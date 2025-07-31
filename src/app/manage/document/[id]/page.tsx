@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ChevronLeft, Save } from 'lucide-react';
+import { ChevronLeft, Save, FileSignature, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 // Mock data, in a real app you'd fetch this.
@@ -20,7 +20,6 @@ const initialTemplate = {
     aiRequired: true,
     description: "A standard NDA to protect confidential information.",
     notes: "Requires review by legal team if modified.",
-    styling: { font: 'Helvetica', fontSize: 12, color: '#000000' }
 };
 
 export default function EditDocumentPage({ params }: { params: { id: string }}) {
@@ -90,29 +89,19 @@ export default function EditDocumentPage({ params }: { params: { id: string }}) 
                 
                 <Card className="col-span-1 md:col-span-2">
                     <CardHeader>
-                        <CardTitle className="text-base">Styling</CardTitle>
-                        <CardDescription className="text-sm">Default look and feel for the generated document.</CardDescription>
+                        <CardTitle>Document Format</CardTitle>
+                        <CardDescription>
+                            Define the structure, content, and placeholders for this document. This includes the text, layout, and where dynamic data should be inserted.
+                        </CardDescription>
                     </CardHeader>
-                    <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div className="space-y-2">
-                            <Label htmlFor="font">Font Family</Label>
-                            <Select name="font" defaultValue={template?.styling.font || "Helvetica"}>
-                                <SelectTrigger><SelectValue/></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Helvetica">Helvetica</SelectItem>
-                                    <SelectItem value="TimesRoman">Times New Roman</SelectItem>
-                                    <SelectItem value="Courier">Courier</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="fontSize">Font Size</Label>
-                            <Input id="fontSize" name="fontSize" type="number" defaultValue={template?.styling.fontSize || 12} />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="fontColor">Font Color</Label>
-                            <Input id="fontColor" name="fontColor" type="color" defaultValue={template?.styling.color || "#000000"} className="h-10 p-1" />
-                        </div>
+                    <CardContent>
+                        <Button asChild>
+                            <Link href={`/manage/document/${params.id}/format`}>
+                                <FileSignature className="mr-2 h-4 w-4" />
+                                Edit Document Format
+                                <ChevronRight className="ml-auto h-4 w-4" />
+                            </Link>
+                        </Button>
                     </CardContent>
                 </Card>
             </form>
