@@ -93,7 +93,7 @@ export default function DocumentGeneratorPage() {
   
   const [activeTab, setActiveTab] = useState("templates");
   const [documentType, setDocumentType] = useState('');
-  const [generatedPdf, setGeneratedPdf] = useState<string | undefined>(undefined);
+  const [generatedHtml, setGeneratedHtml] = useState<string | undefined>(undefined);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<typeof templates[0] | null>(null);
 
@@ -114,7 +114,7 @@ export default function DocumentGeneratorPage() {
         title: 'Success',
         description: 'Document generated from template.',
       });
-      setGeneratedPdf(result.result.pdfDataUri);
+      setGeneratedHtml(result.result.htmlContent);
       setActiveTab('ai-creator');
     }
   };
@@ -132,7 +132,7 @@ export default function DocumentGeneratorPage() {
         title: 'Success',
         description: state.message,
       });
-      setGeneratedPdf(state.result.pdfDataUri);
+      setGeneratedHtml(state.result.htmlContent);
       formRef.current?.reset();
       setDocumentType('');
     }
@@ -182,42 +182,6 @@ export default function DocumentGeneratorPage() {
                       <Label htmlFor="additionalInstructions">Additional Instructions (Optional)</Label>
                       <Textarea id="additionalInstructions" name="additionalInstructions" placeholder="Any specific clauses or points to include..." defaultValue={state.fields?.additionalInstructions} />
                     </div>
-
-                    <Accordion type="single" collapsible className="w-full">
-                      <AccordionItem value="styling">
-                        <AccordionTrigger>
-                          <div className="flex items-center gap-2">
-                            <Paintbrush className="h-4 w-4" />
-                            Styling Options
-                          </div>
-                        </AccordionTrigger>
-                        <AccordionContent className="space-y-4 pt-4">
-                           <div className="space-y-2">
-                            <Label htmlFor="fontFamily">Font Family</Label>
-                            <Select name="fontFamily" defaultValue={state.fields?.fontFamily || "Helvetica"}>
-                                <SelectTrigger>
-                                <SelectValue placeholder="Select a font" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Helvetica">Helvetica</SelectItem>
-                                    <SelectItem value="TimesRoman">Times New Roman</SelectItem>
-                                    <SelectItem value="Courier">Courier</SelectItem>
-                                </SelectContent>
-                            </Select>
-                           </div>
-                           <div className="space-y-2">
-                             <Label htmlFor="fontSize">Font Size</Label>
-                             <Input id="fontSize" name="fontSize" type="number" placeholder="12" defaultValue={state.fields?.fontSize || "12"}/>
-                           </div>
-                           <div className="space-y-2">
-                              <Label htmlFor="fontColor">Font Color</Label>
-                              <Input id="fontColor" name="fontColor" type="color" defaultValue={state.fields?.fontColor || "#000000"} className="h-10 p-1" />
-                           </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    </Accordion>
-
-
                     <SubmitButton>Generate Document</SubmitButton>
                   </form>
                 </CardContent>
@@ -225,21 +189,12 @@ export default function DocumentGeneratorPage() {
               <Card className="flex flex-col">
                 <CardHeader>
                   <CardTitle>Generated Document</CardTitle>
-                  <CardDescription>Your AI-generated PDF will be available for download here.</CardDescription>
+                  <CardDescription>Your AI-generated document will appear here.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow flex items-center justify-center">
-                  {generatedPdf ? (
-                     <div className="text-center p-6 border-2 border-dashed rounded-lg bg-muted/50 w-full min-h-[400px] flex flex-col items-center justify-center">
-                        <FileType className="mx-auto h-16 w-16 text-primary" />
-                        <p className="mt-4 font-semibold">Your PDF is ready!</p>
-                        <p className="text-muted-foreground text-sm">Click the button below to download your document.</p>
-                        <Button asChild className="mt-6">
-                           <a href={generatedPdf} download="legal_document.pdf">
-                            <Download className="mr-2 h-4 w-4" />
-                            Download PDF
-                           </a>
-                        </Button>
-                    </div>
+                  {generatedHtml ? (
+                     <div className="prose prose-sm dark:prose-invert p-4 border rounded-lg bg-background w-full h-[500px] overflow-y-auto"
+                          dangerouslySetInnerHTML={{ __html: generatedHtml }}/>
                   ) : (
                      <div className="flex items-center justify-center h-full min-h-[400px] border-2 border-dashed rounded-lg bg-muted/50 w-full">
                         <div className="text-center text-muted-foreground">

@@ -24,7 +24,7 @@ const GenerateLegalDocumentInputSchema = z.object({
 export type GenerateLegalDocumentInput = z.infer<typeof GenerateLegalDocumentInputSchema>;
 
 const GenerateLegalDocumentOutputSchema = z.object({
-  legalDocumentDraft: z.string().describe('The generated draft of the legal document.'),
+  legalDocumentDraft: z.string().describe('The generated draft of the legal document, formatted as an HTML string.'),
 });
 export type GenerateLegalDocumentOutput = z.infer<typeof GenerateLegalDocumentOutputSchema>;
 
@@ -44,9 +44,11 @@ Please incorporate the following instructions: "{{additionalInstructions}}".
 
 Use the content of the case document provided to fill in the details.
 
+The output should be a single, well-formatted HTML string. Use appropriate HTML tags for structure and emphasis, such as <h1>, <h2>, <h3> for headings, <p> for paragraphs, <b> or <strong> for bold text, <i> or <em> for italics, and <ul>/<ol> with <li> for lists.
+
 Case Document: {{media url=caseDocumentDataUri}}
 
-Return only the full, complete text of the final document draft.`,
+Return only the full, complete HTML of the final document draft. Do not include markdown, backticks, or any other characters outside of the HTML content itself.`,
 });
 
 const generateLegalDocumentFlow = ai.defineFlow(
