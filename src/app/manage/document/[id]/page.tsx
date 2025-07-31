@@ -24,8 +24,9 @@ interface Template {
     notes: string;
 }
 
-export default function EditDocumentPage({ params: { id } }: { params: { id: string }}) {
+export default function EditDocumentPage({ params }: { params: { id: string }}) {
     const { toast } = useToast();
+    const { id } = params;
     const [template, setTemplate] = useState<Template | null>(null);
     const [loading, setLoading] = useState(true);
 

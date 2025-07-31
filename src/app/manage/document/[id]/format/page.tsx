@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -61,7 +62,7 @@ const LoadingSkeleton = () => (
 export default function TemplateEditorPage({ params }: { params: { id: string }}) {
     const Editor = useMemo(() => dynamic(() => import('react-simple-wysiwyg').then(mod => mod.default), { ssr: false, loading: () => <Skeleton className="w-full h-[600px]"/> }), []);
     const { toast } = useToast();
-    const { id } = params;
+    const id = params.id;
     const [html, setHtml] = useState('');
     const [templateName, setTemplateName] = useState("");
     const [loading, setLoading] = useState(true);
@@ -183,3 +184,4 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
         </div>
     );
 }
+
