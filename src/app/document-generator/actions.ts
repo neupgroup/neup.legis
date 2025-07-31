@@ -4,7 +4,7 @@ import { generateLegalDocument, GenerateLegalDocumentInput, GenerateLegalDocumen
 import { fileToDataUrl } from '@/lib/utils';
 import { z } from 'zod';
 
-export const generateDocumentSchema = z.object({
+const generateDocumentSchema = z.object({
   documentType: z.string().min(1, 'Document type is required.'),
   jurisdiction: z.string().min(1, 'Jurisdiction is required.'),
   additionalInstructions: z.string().optional(),
@@ -30,14 +30,17 @@ export async function handleGenerateDocument(
   });
 
   if (!validatedFields.success) {
-    return {
-      error: 'Invalid form data.',
-      fields: {
+    const fields: Record<string, string> = {
         documentType: formData.get('documentType')?.toString() ?? '',
         jurisdiction: formData.get('jurisdiction')?.toString() ?? '',
         additionalInstructions: formData.get('additionalInstructions')?.toString() ?? '',
-      },
-      message: 'Please check the fields and try again.',
+    };
+    return {
+      error: 'Invalid form data.',
+      fields,
+      message: validatedFields.error.flatten().fieldErrors.documentType?.[0] 
+        || validatedFields.error.flatten().fieldErrors.jurisdiction?.[0]
+        || 'Please check the fields and try again.',
     };
   }
   
@@ -71,7 +74,7 @@ export async function handleGenerateDocument(
     return {
       error: 'Failed to generate document.',
       message: e.message || 'An unknown error occurred.',
-      fields: validatedFields.data,
+      fields: validatedFields.data as any,
     };
   }
 }

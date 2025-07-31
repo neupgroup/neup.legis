@@ -4,18 +4,25 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { handleGenerateDocument, generateDocumentSchema } from './actions';
+import { handleGenerateDocument, type GenerateDocumentState } from './actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { AlertCircle, FileCheck2, FileText, Loader2, Wand2 } from 'lucide-react';
+import { FileCheck2, FileText, Loader2, Wand2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+const generateDocumentSchema = z.object({
+  documentType: z.string().min(1, 'Document type is required.'),
+  jurisdiction: z.string().min(1, 'Jurisdiction is required.'),
+  additionalInstructions: z.string().optional(),
+  caseDocument: z.any().refine((file) => file instanceof File && file.size > 0, 'A case document is required.'),
+});
+
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -46,7 +53,7 @@ function AIGeneratorForm() {
       documentType: '',
       jurisdiction: '',
       additionalInstructions: '',
-      caseDocument: null,
+      caseDocument: undefined,
     },
   });
 

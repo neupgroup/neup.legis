@@ -1,15 +1,20 @@
 "use client";
 
 import { useFormState, useFormStatus } from 'react-dom';
-import { handleAskQuestion } from './actions';
+import { handleAskQuestion, type AskQuestionState } from './actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Bot, Gavel, Loader2, Scale } from 'lucide-react';
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { z } from 'zod';
+
+
+const askQuestionSchema = z.object({
+  question: z.string().min(10, 'Question must be at least 10 characters long.'),
+});
 
 function SubmitButton() {
   const { pending } = useFormStatus();

@@ -3,9 +3,10 @@
 import { askLegalQuestion, AskLegalQuestionInput, AskLegalQuestionOutput } from '@/ai/flows/ask-legal-question';
 import { z } from 'zod';
 
-export const askQuestionSchema = z.object({
+const askQuestionSchema = z.object({
   question: z.string().min(10, 'Question must be at least 10 characters long.'),
 });
+
 
 export type AskQuestionState = {
   result?: AskLegalQuestionOutput;
