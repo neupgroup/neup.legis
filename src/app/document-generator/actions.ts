@@ -1,53 +1,71 @@
 'use server';
 
-import { generateLegalDocument, GenerateLegalDocumentInput, GenerateLegalDocumentOutput } from '@/ai/flows/generate-legal-document';
+import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/generate-legal-document';
 import { fileToDataUrl } from '@/lib/utils';
-import { z } from 'zod';
-
-const generateDocumentSchema = z.object({
-  documentType: z.string().min(1, 'Document type is required.'),
-  jurisdiction: z.string().min(1, 'Jurisdiction is required.'),
-  additionalInstructions: z.string().optional(),
-  caseDocument: z.any(),
-});
-
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 
 export type GenerateDocumentState = {
-  result?: GenerateLegalDocumentOutput;
+  result?: { pdfDataUri: string };
   error?: string;
   fields?: Record<string, string>;
   message?: string;
 };
 
+async function createPdf(text: string): Promise<string> {
+  const pdfDoc = await PDFDocument.create();
+  const page = pdfDoc.addPage();
+  const { width, height } = page.getSize();
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const fontSize = 12;
+
+  page.drawText(text, {
+    x: 50,
+    y: height - 4 * fontSize,
+    font,
+    size: fontSize,
+    color: rgb(0, 0, 0),
+    maxWidth: width - 100,
+    lineHeight: 15,
+  });
+
+  const pdfBytes = await pdfDoc.save();
+  const pdfBase64 = Buffer.from(pdfBytes).toString('base64');
+  return `data:application/pdf;base64,${pdfBase64}`;
+}
+
+
 export async function handleGenerateDocument(
   prevState: GenerateDocumentState,
   formData: FormData
 ): Promise<GenerateDocumentState> {
-  const validatedFields = generateDocumentSchema.safeParse({
-    documentType: formData.get('documentType'),
-    jurisdiction: formData.get('jurisdiction'),
-    additionalInstructions: formData.get('additionalInstructions'),
-    caseDocument: formData.get('caseDocument'),
-  });
+  
+  const documentType = formData.get('documentType');
+  const jurisdiction = formData.get('jurisdiction');
+  const additionalInstructions = formData.get('additionalInstructions');
+  const caseDocument = formData.get('caseDocument');
 
   const fields: Record<string, string> = {
-    documentType: formData.get('documentType')?.toString() ?? '',
-    jurisdiction: formData.get('jurisdiction')?.toString() ?? '',
-    additionalInstructions: formData.get('additionalInstructions')?.toString() ?? '',
+    documentType: documentType?.toString() ?? '',
+    jurisdiction: jurisdiction?.toString() ?? '',
+    additionalInstructions: additionalInstructions?.toString() ?? '',
   };
 
-  if (!validatedFields.success) {
+  if (!documentType) {
     return {
       error: 'Invalid form data.',
       fields,
-      message: validatedFields.error.flatten().fieldErrors.documentType?.[0] 
-        || validatedFields.error.flatten().fieldErrors.jurisdiction?.[0]
-        || 'Please check the fields and try again.',
+      message: 'Document type is required.',
+    };
+  }
+
+  if (!jurisdiction) {
+    return {
+      error: 'Invalid form data.',
+      fields,
+      message: 'Jurisdiction is required.',
     };
   }
   
-  const { caseDocument, ...rest } = validatedFields.data;
-
   if (!caseDocument || !(caseDocument instanceof File) || caseDocument.size === 0) {
      return {
       error: 'Invalid form data.',
@@ -61,13 +79,17 @@ export async function handleGenerateDocument(
     const caseDocumentDataUri = await fileToDataUrl(caseDocument);
 
     const input: GenerateLegalDocumentInput = {
-      ...rest,
+      documentType: documentType.toString(),
+      jurisdiction: jurisdiction.toString(),
+      additionalInstructions: additionalInstructions?.toString(),
       caseDocumentDataUri,
     };
 
     const result = await generateLegalDocument(input);
+    const pdfDataUri = await createPdf(result.legalDocumentDraft);
 
-    return { result, message: 'Document generated successfully.' };
+
+    return { result: { pdfDataUri }, message: 'Document generated successfully.' };
   } catch (e: any) {
     return {
       error: 'Failed to generate document.',

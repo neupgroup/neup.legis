@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormStatus } from 'react-dom';
-import { useActionState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { handleGenerateDocument, type GenerateDocumentState } from './actions';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,11 +9,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { FileCheck2, FileText, Loader2, Wand2 } from 'lucide-react';
+import { FileCheck2, FileText, Loader2, Wand2, Download, FileType } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { z } from 'zod';
+
+const generateDocumentSchema = z.object({
+  documentType: z.string().min(1, 'Document type is required.'),
+  jurisdiction: z.string().min(1, 'Jurisdiction is required.'),
+  additionalInstructions: z.string().optional(),
+  caseDocument: z.any(),
+});
 
 function SubmitButton({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus();
@@ -93,7 +100,7 @@ export default function DocumentGeneratorPage() {
   
   const [activeTab, setActiveTab] = useState("templates");
   const [documentType, setDocumentType] = useState('');
-  const [generatedDocument, setGeneratedDocument] = useState<string | undefined>(undefined);
+  const [generatedPdf, setGeneratedPdf] = useState<string | undefined>(undefined);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<typeof templates[0] | null>(null);
 
@@ -114,7 +121,7 @@ export default function DocumentGeneratorPage() {
         title: 'Success',
         description: 'Document generated from template.',
       });
-      setGeneratedDocument(result.result.legalDocumentDraft);
+      setGeneratedPdf(result.result.pdfDataUri);
       setActiveTab('ai-creator');
     }
   };
@@ -132,7 +139,7 @@ export default function DocumentGeneratorPage() {
         title: 'Success',
         description: state.message,
       });
-      setGeneratedDocument(state.result.legalDocumentDraft);
+      setGeneratedPdf(state.result.pdfDataUri);
       formRef.current?.reset();
       setDocumentType('');
     }
@@ -189,13 +196,23 @@ export default function DocumentGeneratorPage() {
               <Card className="flex flex-col">
                 <CardHeader>
                   <CardTitle>Generated Document</CardTitle>
-                  <CardDescription>Your AI-generated document draft will appear here.</CardDescription>
+                  <CardDescription>Your AI-generated PDF will be available for download here.</CardDescription>
                 </CardHeader>
-                <CardContent className="flex-grow">
-                  {generatedDocument ? (
-                    <Textarea readOnly value={generatedDocument} className="h-full min-h-[400px] text-sm bg-secondary" />
+                <CardContent className="flex-grow flex items-center justify-center">
+                  {generatedPdf ? (
+                     <div className="text-center p-6 border-2 border-dashed rounded-lg bg-muted/50 w-full min-h-[400px] flex flex-col items-center justify-center">
+                        <FileType className="mx-auto h-16 w-16 text-primary" />
+                        <p className="mt-4 font-semibold">Your PDF is ready!</p>
+                        <p className="text-muted-foreground text-sm">Click the button below to download your document.</p>
+                        <Button asChild className="mt-6">
+                           <a href={generatedPdf} download="legal_document.pdf">
+                            <Download className="mr-2 h-4 w-4" />
+                            Download PDF
+                           </a>
+                        </Button>
+                    </div>
                   ) : (
-                     <div className="flex items-center justify-center h-full min-h-[400px] border-2 border-dashed rounded-lg bg-muted/50">
+                     <div className="flex items-center justify-center h-full min-h-[400px] border-2 border-dashed rounded-lg bg-muted/50 w-full">
                         <div className="text-center text-muted-foreground">
                             <FileCheck2 className="mx-auto h-12 w-12" />
                             <p className="mt-4">Your generated document will be displayed here.</p>
