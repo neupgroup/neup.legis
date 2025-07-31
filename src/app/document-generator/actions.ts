@@ -22,6 +22,7 @@ export async function handleGenerateDocument(
 ): Promise<GenerateDocumentState> {
   
   const formEntries = Object.fromEntries(formData.entries());
+  
   const { title, jurisdiction, additionalInstructions, ...customFields } = formEntries;
   
   const fields: Record<string, string> = {
@@ -159,6 +160,7 @@ async function drawHtmlAsText(htmlContent: string) {
     
     const moveDown = (amount: number) => {
         y -= amount;
+        checkNewPage(amount);
     };
     
     const getCurrentFont = (): PDFFont => {
@@ -190,9 +192,8 @@ async function drawHtmlAsText(htmlContent: string) {
         }
         
         let text = decodeHtmlEntities(element);
-        if (!text.trim()) {
-            if (text.includes('\n')) moveDown(15 * 0.5);
-            continue;
+        if (!text.trim() && !text.includes('\n')) {
+             continue;
         }
 
         const isListItem = text.startsWith('MAGIC_BULLET_POINT');
@@ -212,16 +213,43 @@ async function drawHtmlAsText(htmlContent: string) {
             page.drawText(bullet, { x: margin, y, font: helvetica, size: fontSize, color: rgb(0, 0, 0) });
         }
         
-        let words = text.split(' ');
-        let line = '';
-        const font = getCurrentFont();
+        const linesToDraw = text.split('\n');
+        
+        for (const singleLine of linesToDraw) {
+            if (!singleLine.trim()) {
+                 moveDown(lineHeight);
+                 continue;
+            }
+            let words = singleLine.split(' ');
+            let line = '';
+            const font = getCurrentFont();
 
-        for (const word of words) {
-            const currentWidth = font.widthOfTextAtSize(line + ' ' + word, fontSize);
+            for (const word of words) {
+                const currentWidth = font.widthOfTextAtSize(line + ' ' + word, fontSize);
 
-            if (currentWidth > maxWidth - indent) {
+                if (currentWidth > maxWidth - indent) {
+                    page.drawText(line, { x: currentX, y, font, size: fontSize, color: rgb(0,0,0) });
+                    if (isUnderline) {
+                        const lineWidth = font.widthOfTextAtSize(line, fontSize);
+                        page.drawLine({
+                            start: { x: currentX, y: y - 2 },
+                            end: { x: currentX + lineWidth, y: y - 2 },
+                            thickness: 0.5,
+                            color: rgb(0, 0, 0),
+                        });
+                    }
+                    
+                    moveDown(lineHeight);
+                    checkNewPage(lineHeight);
+                    line = word;
+                } else {
+                    line = line ? line + ' ' + word : word;
+                }
+            }
+            
+            if (line) {
                 page.drawText(line, { x: currentX, y, font, size: fontSize, color: rgb(0,0,0) });
-                if (isUnderline) {
+                 if (isUnderline) {
                     const lineWidth = font.widthOfTextAtSize(line, fontSize);
                     page.drawLine({
                         start: { x: currentX, y: y - 2 },
@@ -230,27 +258,8 @@ async function drawHtmlAsText(htmlContent: string) {
                         color: rgb(0, 0, 0),
                     });
                 }
-                
                 moveDown(lineHeight);
-                checkNewPage(lineHeight);
-                line = word;
-            } else {
-                line = line ? line + ' ' + word : word;
             }
-        }
-        
-        if (line) {
-            page.drawText(line, { x: currentX, y, font, size: fontSize, color: rgb(0,0,0) });
-             if (isUnderline) {
-                const lineWidth = font.widthOfTextAtSize(line, fontSize);
-                page.drawLine({
-                    start: { x: currentX, y: y - 2 },
-                    end: { x: currentX + lineWidth, y: y - 2 },
-                    thickness: 0.5,
-                    color: rgb(0, 0, 0),
-                });
-            }
-            moveDown(lineHeight);
         }
         
         if (element.endsWith('\n')) {
@@ -272,5 +281,3 @@ export async function downloadPdf(htmlContent: string) {
         throw new Error("Failed to generate PDF.");
     }
 }
-
-    
