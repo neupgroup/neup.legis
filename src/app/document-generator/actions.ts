@@ -22,7 +22,7 @@ export async function handleGenerateDocument(
 ): Promise<GenerateDocumentState> {
   
   const formEntries = Object.fromEntries(formData.entries());
-  const { title, jurisdiction, additionalInstructions, caseDocument, ...customFields } = formEntries;
+  const { title, jurisdiction, additionalInstructions, ...customFields } = formEntries;
   
   const fields: Record<string, string> = {
     title: title?.toString() ?? '',
@@ -37,9 +37,6 @@ export async function handleGenerateDocument(
     return { error: 'Invalid form data.', message: 'Jurisdiction is required.', fields };
   }
   
-  // Case document is now optional for AI intervention
-  const caseFile = caseDocument instanceof File && caseDocument.size > 0 ? caseDocument : null;
-
   let templateData: { title: string, format: string, aiRequired: boolean };
   try {
       const docRef = doc(db, "templates", templateId);
@@ -169,7 +166,7 @@ async function drawHtmlAsText(htmlContent: string) {
 
     const simplifiedHtml = htmlContent
         .replace(/<li>/gi, 'MAGIC_BULLET_POINT') // Replace li with a marker
-        .replace(/<\/p>|<\/h[1-3]>|<\/li>|<\/ol>/gi, '\n')
+        .replace(/<\/p>|<\/h[1-3]>|<\/li>|<\/ol>|<\/ul>/gi, '\n')
         .replace(/<br\s*\/?>/gi, '\n');
 
     const elements = simplifiedHtml.split(/(<[^>]+>)/g);
@@ -183,6 +180,7 @@ async function drawHtmlAsText(htmlContent: string) {
             else if (element.match(/<u>/i)) isUnderline = true;
             else if (element.match(/<\/u>/i)) isUnderline = false;
             else if (element.match(/<ol>/i)) { isOl = true; olCounter = 1; }
+            else if (element.match(/<ul>/i)) { isOl = false; }
             continue;
         }
         
