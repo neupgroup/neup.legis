@@ -157,7 +157,7 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
                     </CardHeader>
                     <CardContent>
                         <Button asChild className="w-full">
-                           <Link href={`/document-generator/document/${state.result.documentId}`} target="_blank">
+                           <Link href={`/document-generator/document/${state.result.documentId}`}>
                              <FileText className="mr-2 h-4 w-4" /> View Document
                            </Link>
                         </Button>
