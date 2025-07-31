@@ -1,7 +1,6 @@
 "use client";
 
 import { useFormState, useFormStatus } from 'react-dom';
-import { z } from 'zod';
 import { handleGenerateDocument, type GenerateDocumentState } from './actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,14 +12,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { FileCheck2, FileText, Loader2, Wand2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 
-
-function SubmitButton() {
+function SubmitButton({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} className="w-full">
       {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-      Generate Document
+      {children}
     </Button>
   );
 }
@@ -34,10 +33,91 @@ const templates = [
   { value: "power_of_attorney", title: "Power of Attorney", description: "Grant legal authority to another person." },
 ];
 
-function AIGeneratorForm({ documentType, setDocumentType }: { documentType: string, setDocumentType: (value: string) => void }) {
+function TemplateDialog({ template, open, onOpenChange, onFormSubmit }: { template: typeof templates[0] | null, open: boolean, onOpenChange: (open: boolean) => void, onFormSubmit: (result: GenerateDocumentState) => void }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, formAction] = useFormState(handleGenerateDocument, {});
+
+  useEffect(() => {
+    if (state.message) {
+      onFormSubmit(state);
+      if (!state.error) {
+        onOpenChange(false);
+        formRef.current?.reset();
+      }
+    }
+  }, [state, onFormSubmit, onOpenChange]);
+
+  if (!template) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Generate: {template.title}</DialogTitle>
+          <DialogDescription>{template.description}</DialogDescription>
+        </DialogHeader>
+        <form ref={formRef} action={formAction} className="space-y-4 py-4">
+          <input type="hidden" name="documentType" value={template.value} />
+          <div className="space-y-2">
+            <Label htmlFor="caseDocument-dialog">Upload Supporting Document</Label>
+            <Input id="caseDocument-dialog" name="caseDocument" type="file" required />
+            <p className="text-xs text-muted-foreground">Upload any relevant file (e.g., a summary, notes, or related contract).</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="jurisdiction-dialog">Jurisdiction</Label>
+            <Input id="jurisdiction-dialog" name="jurisdiction" placeholder="e.g., California, Federal" required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="additionalInstructions-dialog">Additional Instructions (Optional)</Label>
+            <Textarea id="additionalInstructions-dialog" name="additionalInstructions" placeholder="Any specific clauses or points to include..." />
+          </div>
+          <DialogFooter>
+             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <SubmitButton>Generate Document</SubmitButton>
+          </DialogFooter>
+          {state.error && <p className="text-sm text-destructive text-center mt-2">{state.message}</p>}
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
+export default function DocumentGeneratorPage() {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, formAction] = useFormState(handleGenerateDocument, { result: undefined, error: undefined, message: undefined, fields: undefined });
+
+  const [initialState, setInitialState] = useState<GenerateDocumentState>({});
+  const [state, formAction] = useFormState(handleGenerateDocument, initialState);
+  
+  const [activeTab, setActiveTab] = useState("templates");
+  const [documentType, setDocumentType] = useState('');
+  const [generatedDocument, setGeneratedDocument] = useState<string | undefined>(undefined);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<typeof templates[0] | null>(null);
+
+  const handleTemplateClick = (template: typeof templates[0]) => {
+    setSelectedTemplate(template);
+    setIsDialogOpen(true);
+  }
+
+  const handleTemplateFormSubmit = (result: GenerateDocumentState) => {
+    if (result.error) {
+      toast({
+        variant: 'destructive',
+        title: result.error,
+        description: result.message,
+      });
+    } else if (result.result) {
+      toast({
+        title: 'Success',
+        description: 'Document generated from template.',
+      });
+      setGeneratedDocument(result.result.legalDocumentDraft);
+      setActiveTab('ai-creator');
+    }
+  };
+
 
   useEffect(() => {
     if (state.message && state.error) {
@@ -51,86 +131,11 @@ function AIGeneratorForm({ documentType, setDocumentType }: { documentType: stri
         title: 'Success',
         description: state.message,
       });
+      setGeneratedDocument(state.result.legalDocumentDraft);
       formRef.current?.reset();
       setDocumentType('');
     }
-  }, [state, toast, setDocumentType]);
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>AI Document Creator</CardTitle>
-          <CardDescription>Upload a case file and our AI will draft the legal document for you.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form ref={formRef} action={formAction} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="caseDocument">Upload Case Document</Label>
-              <Input id="caseDocument" name="caseDocument" type="file" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="documentType">Document Type</Label>
-              <Select name="documentType" required onValueChange={setDocumentType} value={documentType}>
-                <SelectTrigger id="documentType">
-                  <SelectValue placeholder="Select document type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="contract">Contract</SelectItem>
-                  <SelectItem value="will">Will</SelectItem>
-                  <SelectItem value="legal_notice">Legal Notice</SelectItem>
-                  <SelectItem value="affidavit">Affidavit</SelectItem>
-                  <SelectItem value="non_disclosure_agreement">Non-Disclosure Agreement</SelectItem>
-                  <SelectItem value="last_will_and_testament">Last Will and Testament</SelectItem>
-                  <SelectItem value="residential_lease_agreement">Residential Lease Agreement</SelectItem>
-                  <SelectItem value="employment_contract">Employment Contract</SelectItem>
-                  <SelectItem value="bill_of_sale">Bill of Sale</SelectItem>
-                  <SelectItem value="power_of_attorney">Power of Attorney</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="jurisdiction">Jurisdiction</Label>
-              <Input id="jurisdiction" name="jurisdiction" placeholder="e.g., California, Federal" required defaultValue={state.fields?.jurisdiction} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="additionalInstructions">Additional Instructions (Optional)</Label>
-              <Textarea id="additionalInstructions" name="additionalInstructions" placeholder="Any specific clauses or points to include..." defaultValue={state.fields?.additionalInstructions} />
-            </div>
-            <SubmitButton />
-          </form>
-        </CardContent>
-      </Card>
-      <Card className="flex flex-col">
-        <CardHeader>
-          <CardTitle>Generated Document</CardTitle>
-          <CardDescription>Your AI-generated document draft will appear here.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex-grow">
-          {state.result?.legalDocumentDraft ? (
-            <Textarea readOnly value={state.result.legalDocumentDraft} className="h-full min-h-[400px] text-sm bg-secondary" />
-          ) : (
-             <div className="flex items-center justify-center h-full min-h-[400px] border-2 border-dashed rounded-lg bg-muted/50">
-                <div className="text-center text-muted-foreground">
-                    <FileCheck2 className="mx-auto h-12 w-12" />
-                    <p className="mt-4">Your generated document will be displayed here.</p>
-                </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-export default function DocumentGeneratorPage() {
-  const [activeTab, setActiveTab] = useState("ai-creator");
-  const [documentType, setDocumentType] = useState('');
-
-  const handleTemplateClick = (templateValue: string) => {
-    setDocumentType(templateValue);
-    setActiveTab("ai-creator");
-  }
+  }, [state, toast]);
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -138,13 +143,67 @@ export default function DocumentGeneratorPage() {
         <h1 className="text-3xl font-bold font-headline">Document Generator</h1>
         <p className="text-muted-foreground">Create legal documents with AI assistance or start from a template.</p>
       </header>
-      <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="ai-creator">
+      <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="templates">
         <TabsList className="grid w-full grid-cols-2 max-w-md">
-          <TabsTrigger value="ai-creator">AI Creator</TabsTrigger>
-          <TabsTrigger value="templates">Templates</TabsTrigger>
+           <TabsTrigger value="templates">Templates</TabsTrigger>
+           <TabsTrigger value="ai-creator">Custom AI Creator</TabsTrigger>
         </TabsList>
         <TabsContent value="ai-creator">
-          <AIGeneratorForm documentType={documentType} setDocumentType={setDocumentType} />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <Card>
+                <CardHeader>
+                  <CardTitle>AI Document Creator</CardTitle>
+                  <CardDescription>Upload a case file and our AI will draft the legal document for you.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form ref={formRef} action={formAction} className="space-y-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="caseDocument">Upload Case Document</Label>
+                      <Input id="caseDocument" name="caseDocument" type="file" required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="documentType">Document Type</Label>
+                      <Select name="documentType" required onValueChange={setDocumentType} value={documentType}>
+                        <SelectTrigger id="documentType">
+                          <SelectValue placeholder="Select document type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {templates.map(t => <SelectItem key={t.value} value={t.value}>{t.title}</SelectItem>)}
+                          <SelectItem value="other_custom">Other (Custom)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="jurisdiction">Jurisdiction</Label>
+                      <Input id="jurisdiction" name="jurisdiction" placeholder="e.g., California, Federal" required defaultValue={state.fields?.jurisdiction} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="additionalInstructions">Additional Instructions (Optional)</Label>
+                      <Textarea id="additionalInstructions" name="additionalInstructions" placeholder="Any specific clauses or points to include..." defaultValue={state.fields?.additionalInstructions} />
+                    </div>
+                    <SubmitButton>Generate Document</SubmitButton>
+                  </form>
+                </CardContent>
+              </Card>
+              <Card className="flex flex-col">
+                <CardHeader>
+                  <CardTitle>Generated Document</CardTitle>
+                  <CardDescription>Your AI-generated document draft will appear here.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow">
+                  {generatedDocument ? (
+                    <Textarea readOnly value={generatedDocument} className="h-full min-h-[400px] text-sm bg-secondary" />
+                  ) : (
+                     <div className="flex items-center justify-center h-full min-h-[400px] border-2 border-dashed rounded-lg bg-muted/50">
+                        <div className="text-center text-muted-foreground">
+                            <FileCheck2 className="mx-auto h-12 w-12" />
+                            <p className="mt-4">Your generated document will be displayed here.</p>
+                        </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
         </TabsContent>
         <TabsContent value="templates">
           <Card>
@@ -156,8 +215,8 @@ export default function DocumentGeneratorPage() {
               {templates.map((template) => (
                 <Card 
                   key={template.title} 
-                  className="hover:shadow-md transition-shadow cursor-pointer"
-                  onClick={() => handleTemplateClick(template.value)}
+                  className="hover:shadow-md transition-shadow cursor-pointer flex flex-col"
+                  onClick={() => handleTemplateClick(template)}
                 >
                   <CardHeader>
                     <div className="flex items-center gap-4">
@@ -165,15 +224,24 @@ export default function DocumentGeneratorPage() {
                       <CardTitle className="text-lg">{template.title}</CardTitle>
                     </div>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="flex-grow">
                     <p className="text-sm text-muted-foreground">{template.description}</p>
                   </CardContent>
+                   <CardFooter>
+                    <Button variant="outline" className="w-full">Start with this template</Button>
+                  </CardFooter>
                 </Card>
               ))}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
+       <TemplateDialog 
+        template={selectedTemplate}
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        onFormSubmit={handleTemplateFormSubmit}
+      />
     </div>
   );
 }
