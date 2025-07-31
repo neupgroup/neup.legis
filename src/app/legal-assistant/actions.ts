@@ -1,4 +1,4 @@
-{'use server';
+'use server';
 
 import { askLegalQuestion, AskLegalQuestionInput, AskLegalQuestionOutput } from '@/ai/flows/ask-legal-question';
 import { z } from 'zod';

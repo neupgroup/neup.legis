@@ -1,4 +1,4 @@
-{'use server';
+'use server';
 
 import { generateLegalDocument, GenerateLegalDocumentInput, GenerateLegalDocumentOutput } from '@/ai/flows/generate-legal-document';
 import { fileToDataUrl } from '@/lib/utils';
@@ -8,7 +8,7 @@ export const generateDocumentSchema = z.object({
   documentType: z.string().min(1, 'Document type is required.'),
   jurisdiction: z.string().min(1, 'Jurisdiction is required.'),
   additionalInstructions: z.string().optional(),
-  caseDocument: z.any().refine((file) => file?.size > 0, 'A case document is required.'),
+  caseDocument: z.any(),
 });
 
 export type GenerateDocumentState = {
@@ -40,8 +40,21 @@ export async function handleGenerateDocument(
       message: 'Please check the fields and try again.',
     };
   }
-
+  
   const { caseDocument, ...rest } = validatedFields.data;
+
+  if (!caseDocument || caseDocument.size === 0) {
+     return {
+      error: 'Invalid form data.',
+      fields: {
+        documentType: formData.get('documentType')?.toString() ?? '',
+        jurisdiction: formData.get('jurisdiction')?.toString() ?? '',
+        additionalInstructions: formData.get('additionalInstructions')?.toString() ?? '',
+      },
+      message: 'A case document is required.',
+    };
+  }
+
 
   try {
     const caseDocumentDataUri = await fileToDataUrl(caseDocument);
