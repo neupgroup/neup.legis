@@ -49,7 +49,7 @@ export default function ViewDocumentPage(props: { params: Promise<{ id: string }
         setDownloading(true);
         try {
             const base64Pdf = await downloadPdf(document.htmlContent);
-            const link = document.createElement("a");
+            const link = window.document.createElement("a");
             link.href = `data:application/pdf;base64,${base64Pdf}`;
             link.download = `${document.title.replace(/ /g, '_')}.pdf`;
             link.click();
