@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,9 +25,9 @@ interface Template {
     notes: string;
 }
 
-export default function EditDocumentPage({ params }: { params: { id: string }}) {
+export default function EditDocumentPage(props: { params: Promise<{ id: string }> }) {
+    const { id } = use(props.params);
     const { toast } = useToast();
-    const { id } = params;
     const [template, setTemplate] = useState<Template | null>(null);
     const [loading, setLoading] = useState(true);
 

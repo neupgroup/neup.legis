@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useState, use } from 'react';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,8 @@ function SubmitButton({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function NewDocumentFromTemplatePage({ params: { id } }: { params: { id: string }}) {
+export default function NewDocumentFromTemplatePage(props: { params: Promise<{ id: string }> }) {
+    const { id } = use(props.params);
     const { toast } = useToast();
     const [template, setTemplate] = useState<Template | null>(null);
     const [loading, setLoading] = useState(true);

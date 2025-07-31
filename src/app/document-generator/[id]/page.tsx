@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,8 @@ interface Template {
   description: string;
 }
 
-export default function TemplateDetailPage({ params: { id } }: { params: { id: string }}) {
+export default function TemplateDetailPage(props: { params: Promise<{ id: string }> }) {
+    const { id } = use(props.params);
     const { toast } = useToast();
     const searchParams = useSearchParams()
     
