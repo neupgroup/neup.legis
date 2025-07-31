@@ -1,12 +1,12 @@
-
 "use client";
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Save, Copy } from 'lucide-react';
+import { Save, Copy, ChevronLeft } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import 'react-simple-wysiwyg/dist/readme.css';
 import { useToast } from '@/hooks/use-toast';
@@ -22,7 +22,7 @@ const placeholderTags = [
     { tag: "{{form.date}}", description: "The current date." },
 ];
 
-export default function TemplateEditorPage() {
+export default function TemplateEditorPage({ params }: { params: { id: string }}) {
     const { toast } = useToast();
     const [html, setHtml] = useState('<h1>New Document Template</h1><p>Start writing your document here...</p><p>{{ai.intervene}}</p>');
     const [templateName, setTemplateName] = useState("My New Template");
@@ -39,14 +39,27 @@ export default function TemplateEditorPage() {
         });
     }
 
+    const handleSave = () => {
+        toast({
+            title: "Template Saved",
+            description: `The format for "${templateName}" has been updated.`
+        })
+    }
+
     return (
         <div className="p-4 md:p-6 space-y-6">
             <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold font-headline">Template Editor</h1>
-                    <p className="text-muted-foreground">Create and edit document templates with dynamic placeholders.</p>
+                     <Button variant="outline" size="sm" asChild>
+                        <Link href="/manage/document">
+                            <ChevronLeft className="mr-2 h-4 w-4" />
+                            Back to Documents
+                        </Link>
+                    </Button>
+                    <h1 className="text-3xl font-bold font-headline mt-2">Template Editor</h1>
+                    <p className="text-muted-foreground">Editing the format for template: <span className="font-semibold text-foreground">{templateName}</span></p>
                 </div>
-                 <Button>
+                 <Button onClick={handleSave}>
                     <Save className="mr-2 h-4 w-4" />
                     Save Template
                 </Button>
@@ -56,15 +69,8 @@ export default function TemplateEditorPage() {
                 <div className="lg:col-span-2">
                     <Card>
                         <CardHeader>
-                            <div className="space-y-2">
-                                <Label htmlFor="templateName">Template Name</Label>
-                                <Input 
-                                    id="templateName" 
-                                    value={templateName} 
-                                    onChange={(e) => setTemplateName(e.target.value)} 
-                                    placeholder="e.g., Cease and Desist Letter"
-                                />
-                            </div>
+                           <CardTitle>Document Content</CardTitle>
+                           <CardDescription>Use the editor below to define the structure and content of your document.</CardDescription>
                         </CardHeader>
                         <CardContent>
                              <Editor 
