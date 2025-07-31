@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Save, Copy, ChevronLeft } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import 'react-simple-wysiwyg/dist/readme.css';
+import 'react-simple-wysiwyg/dist/style.css';
 import { useToast } from '@/hooks/use-toast';
 
 const Editor = dynamic(() => import('react-simple-wysiwyg').then(mod => mod.default), { ssr: false });
