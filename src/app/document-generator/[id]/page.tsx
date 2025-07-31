@@ -18,8 +18,7 @@ interface Template {
   description: string;
 }
 
-export default function TemplateDetailPage({ params }: { params: { id: string }}) {
-    const { id } = params;
+export default function TemplateDetailPage({ params: { id } }: { params: { id: string }}) {
     const { toast } = useToast();
     const searchParams = useSearchParams()
     

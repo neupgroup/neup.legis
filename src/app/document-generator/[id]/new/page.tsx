@@ -31,8 +31,7 @@ function SubmitButton({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function NewDocumentFromTemplatePage({ params }: { params: { id: string }}) {
-    const { id } = params;
+export default function NewDocumentFromTemplatePage({ params: { id } }: { params: { id: string }}) {
     const { toast } = useToast();
     const [template, setTemplate] = useState<Template | null>(null);
     const [loading, setLoading] = useState(true);
