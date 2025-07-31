@@ -168,7 +168,8 @@ async function drawHtmlAsText(htmlContent: string) {
     };
 
     const simplifiedHtml = htmlContent
-        .replace(/<\/p>|<\/h[1-3]>|<\/li>/gi, '\n')
+        .replace(/<li>/gi, 'MAGIC_BULLET_POINT') // Replace li with a marker
+        .replace(/<\/p>|<\/h[1-3]>|<\/li>|<\/ol>/gi, '\n')
         .replace(/<br\s*\/?>/gi, '\n');
 
     const elements = simplifiedHtml.split(/(<[^>]+>)/g);
@@ -182,19 +183,17 @@ async function drawHtmlAsText(htmlContent: string) {
             else if (element.match(/<u>/i)) isUnderline = true;
             else if (element.match(/<\/u>/i)) isUnderline = false;
             else if (element.match(/<ol>/i)) { isOl = true; olCounter = 1; }
-            else if (element.match(/<\/ol>/i)) isOl = false;
-            else if (element.match(/<li>/i)) {
-                 const bullet = isOl ? `${olCounter++}.` : '•';
-                 checkNewPage(18);
-                 page.drawText(bullet, { x: margin, y, font: helvetica, size: 12, color: rgb(0, 0, 0) });
-            }
             continue;
         }
         
         let text = decodeHtmlEntities(element);
         if (!text.trim()) continue;
 
-        const isListItem = element.trimStart() !== text;
+        const isListItem = text.startsWith('MAGIC_BULLET_POINT');
+        if (isListItem) {
+            text = text.substring('MAGIC_BULLET_POINT'.length);
+        }
+
         const indent = isListItem ? 20 : 0;
         let currentX = margin + indent;
 
@@ -202,13 +201,17 @@ async function drawHtmlAsText(htmlContent: string) {
         let lineHeight = 15;
 
         // Naive heading check based on previous tags (not robust)
-        // A proper parser would be better. This is an approximation.
         if (isBold) { // Approximation for headings
            // fontSize = 16;
            // lineHeight = 20;
         }
         
         checkNewPage(lineHeight);
+        
+        if (isListItem) {
+            const bullet = isOl ? `${olCounter++}. ` : '• ';
+            page.drawText(bullet, { x: margin, y, font: helvetica, size: 12, color: rgb(0, 0, 0) });
+        }
         
         let words = text.split(' ');
         let line = '';
@@ -217,7 +220,7 @@ async function drawHtmlAsText(htmlContent: string) {
             const font = getCurrentFont();
             const currentWidth = font.widthOfTextAtSize(line + ' ' + word, fontSize);
 
-            if (currentX + currentWidth > width - margin) {
+            if (currentWidth > maxWidth - indent) {
                 // Draw current line
                 page.drawText(line, { x: currentX, y, font, size: fontSize, color: rgb(0,0,0) });
                 if (isUnderline) {
@@ -272,5 +275,3 @@ export async function downloadPdf(htmlContent: string) {
         throw new Error("Failed to generate PDF.");
     }
 }
-
-    
