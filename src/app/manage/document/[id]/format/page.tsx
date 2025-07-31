@@ -10,7 +10,6 @@ import { useToast } from '@/hooks/use-toast';
 
 const Editor = dynamic(() => import('react-simple-wysiwyg').then(mod => mod.default), { ssr: false });
 
-
 const placeholderTags = [
     { tag: "{{ai.intervene}}", description: "Where AI should add content." },
     { tag: "{{form.full_name}}", description: "The client's full name." },
@@ -37,6 +36,7 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
     }
 
     const handleSave = () => {
+        // In a real app, you would save the `html` and `templateName` to your database.
         toast({
             title: "Template Saved",
             description: `The format for "${templateName}" has been updated.`
@@ -67,8 +67,8 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
                     <Card>
                         <CardHeader>
                            <CardTitle>Document Content</CardTitle>
-                           <CardDescription>Use the editor below to define the structure and content of your document.</CardDescription>
-                        </Header>
+                           <CardDescription>Use the editor below to define the structure and content of your document. The editor styles may not load if the package has issues, but the functionality remains.</CardDescription>
+                        </CardHeader>
                         <CardContent>
                              <Editor 
                                 value={html} 
