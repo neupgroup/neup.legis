@@ -8,6 +8,7 @@ import { Save, Copy, ChevronLeft } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useToast } from '@/hooks/use-toast';
 
+// Dynamically import the editor to avoid SSR issues.
 const Editor = dynamic(() => import('react-simple-wysiwyg').then(mod => mod.default), { ssr: false });
 
 const placeholderTags = [
@@ -83,7 +84,7 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
                         <CardHeader>
                             <CardTitle>Placeholders</CardTitle>
                             <CardDescription>Click to copy and then paste these into the editor.</CardDescription>
-                        </Header>
+                        </CardHeader>
                         <CardContent className="space-y-2">
                            {placeholderTags.map(item => (
                                <div key={item.tag} className="flex items-center justify-between p-2 border rounded-md bg-muted/50">
