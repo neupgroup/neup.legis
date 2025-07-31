@@ -10,10 +10,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { FileCheck2, FileText, Loader2, Wand2, Download, FileType } from 'lucide-react';
+import { FileCheck2, FileText, Loader2, Wand2, Download, FileType, Paintbrush } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { z } from 'zod';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const generateDocumentSchema = z.object({
   documentType: z.string().min(1, 'Document type is required.'),
@@ -189,6 +190,42 @@ export default function DocumentGeneratorPage() {
                       <Label htmlFor="additionalInstructions">Additional Instructions (Optional)</Label>
                       <Textarea id="additionalInstructions" name="additionalInstructions" placeholder="Any specific clauses or points to include..." defaultValue={state.fields?.additionalInstructions} />
                     </div>
+
+                    <Accordion type="single" collapsible className="w-full">
+                      <AccordionItem value="styling">
+                        <AccordionTrigger>
+                          <div className="flex items-center gap-2">
+                            <Paintbrush className="h-4 w-4" />
+                            Styling Options
+                          </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="space-y-4 pt-4">
+                           <div className="space-y-2">
+                            <Label htmlFor="fontFamily">Font Family</Label>
+                            <Select name="fontFamily" defaultValue={state.fields?.fontFamily || "Helvetica"}>
+                                <SelectTrigger>
+                                <SelectValue placeholder="Select a font" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Helvetica">Helvetica</SelectItem>
+                                    <SelectItem value="TimesRoman">Times New Roman</SelectItem>
+                                    <SelectItem value="Courier">Courier</SelectItem>
+                                </SelectContent>
+                            </Select>
+                           </div>
+                           <div className="space-y-2">
+                             <Label htmlFor="fontSize">Font Size</Label>
+                             <Input id="fontSize" name="fontSize" type="number" placeholder="12" defaultValue={state.fields?.fontSize || "12"}/>
+                           </div>
+                           <div className="space-y-2">
+                              <Label htmlFor="fontColor">Font Color</Label>
+                              <Input id="fontColor" name="fontColor" type="color" defaultValue={state.fields?.fontColor || "#000000"} className="h-10 p-1" />
+                           </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+
+
                     <SubmitButton>Generate Document</SubmitButton>
                   </form>
                 </CardContent>
