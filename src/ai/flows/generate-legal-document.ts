@@ -1,7 +1,8 @@
+
 'use server';
 
 /**
- * @fileOverview A legal document generator AI agent that creates drafts of legal documents based on uploaded case documents.
+ * @fileOverview A legal document generator AI agent that intelligently completes sections of a legal document.
  *
  * - generateLegalDocument - A function that handles the legal document generation process.
  * - GenerateLegalDocumentInput - The input type for the generateLegalDocument function.
@@ -12,10 +13,10 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateLegalDocumentInputSchema = z.object({
-  caseDocumentDataUri: z
+  partiallyCompletedDocument: z
     .string()
     .describe(
-      "A case document, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "The document content with user-filled data, containing an '{{ai.intervene}}' placeholder for the AI to fill."
     ),
   documentType: z.string().describe('The type of legal document to generate (e.g., contract, will, legal notice).'),
   jurisdiction: z.string().describe('The relevant legal jurisdiction for the document (e.g., California, federal).'),
@@ -24,7 +25,7 @@ const GenerateLegalDocumentInputSchema = z.object({
 export type GenerateLegalDocumentInput = z.infer<typeof GenerateLegalDocumentInputSchema>;
 
 const GenerateLegalDocumentOutputSchema = z.object({
-  legalDocumentDraft: z.string().describe('The generated draft of the legal document, formatted as an HTML string.'),
+  completedDocument: z.string().describe('The final, completed document with the AI-generated section integrated.'),
 });
 export type GenerateLegalDocumentOutput = z.infer<typeof GenerateLegalDocumentOutputSchema>;
 
@@ -36,20 +37,23 @@ const prompt = ai.definePrompt({
   name: 'generateLegalDocumentPrompt',
   input: {schema: GenerateLegalDocumentInputSchema},
   output: {schema: GenerateLegalDocumentOutputSchema},
-  prompt: `You are an expert legal assistant specializing in drafting legal documents. Based on the provided case document, generate a draft for a "{{documentType}}".
+  prompt: `You are an expert legal assistant. You have been given a partially completed legal document. Your task is to fill in the section marked with '{{ai.intervene}}'.
 
-The document must be compliant with the laws of "{{jurisdiction}}".
+Do not alter any other part of the document. Only replace the '{{ai.intervene}}' placeholder with the necessary legal clauses and text based on the document's context.
 
-Please incorporate the following instructions: "{{additionalInstructions}}".
+Document Type: "{{documentType}}"
+Jurisdiction: "{{jurisdiction}}"
+Additional Instructions: "{{additionalInstructions}}"
 
-Use the content of the case document provided to fill in the details.
+Partially Completed Document:
+---
+{{{partiallyCompletedDocument}}}
+---
 
-The output should be a single, well-formatted HTML string. Use appropriate HTML tags for structure and emphasis, such as <h1>, <h2>, <h3> for headings, <p> for paragraphs, <b> or <strong> for bold text, <i> or <em> for italics, and <ul>/<ol> with <li> for lists.
-
-Case Document: {{media url=caseDocumentDataUri}}
-
-Return only the full, complete HTML of the final document draft. Do not include markdown, backticks, or any other characters outside of the HTML content itself.`,
+Based on the context, generate the content for the '{{ai.intervene}}' section. The final output should be the complete document, with your generated content seamlessly integrated.
+`,
 });
+
 
 const generateLegalDocumentFlow = ai.defineFlow(
   {
@@ -58,7 +62,24 @@ const generateLegalDocumentFlow = ai.defineFlow(
     outputSchema: GenerateLegalDocumentOutputSchema,
   },
   async input => {
+    // If AI intervention is not required, we can just remove the placeholder and return.
+    if (!input.partiallyCompletedDocument.includes('{{ai.intervene}}')) {
+        return { completedDocument: input.partiallyCompletedDocument };
+    }
+
     const {output} = await prompt(input);
-    return output!;
+
+    // Ensure the AI's output is correctly merged by replacing the placeholder.
+    // The prompt asks the AI to return the whole document, but as a fallback, we can do the replacement here.
+    if (output?.completedDocument.includes('{{ai.intervene}}')) {
+       // If the AI failed to replace, we do it manually with its output.
+       // This assumes the AI still outputs the full document text.
+       // A more robust solution might be needed if the AI only outputs the intervention part.
+       const aiContent = (await prompt(input)).output?.completedDocument ?? '';
+       const finalDoc = input.partiallyCompletedDocument.replace('{{ai.intervene}}', aiContent);
+       return { completedDocument: finalDoc };
+    }
+
+    return { completedDocument: output!.completedDocument };
   }
 );

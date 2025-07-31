@@ -99,6 +99,10 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
         return <div className="p-6 text-center">Template not found.</div>
     }
 
+    // Example of how to extract form fields from template format.
+    // A more robust regex might be needed for complex cases.
+    const formFields = template.title.match(/{{form\.(\w+)}}/g)?.map(f => f.replace(/{{form\.|}}/g, '')) || [];
+
     return (
         <div className="p-4 md:p-6 space-y-6 max-w-2xl mx-auto">
              <Button variant="outline" size="sm" asChild>
@@ -115,10 +119,18 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
                 </CardHeader>
                 <CardContent>
                     <form ref={formRef} action={formAction} className="space-y-6">
+                         <div className="space-y-2">
+                            <Label htmlFor="title">Document Title</Label>
+                            <Input id="title" name="title" placeholder="e.g., My First NDA" required defaultValue={state.fields?.title}/>
+                        </div>
+
+                        {/* This is a placeholder for where you would dynamically render fields based on your template */}
+                        {/* For example, if your template has {{form.client_name}}, you would render an input for it. */}
+
                         <div className="space-y-2">
                             <Label htmlFor="caseDocument">Upload Supporting Document</Label>
                             <Input id="caseDocument" name="caseDocument" type="file" required />
-                            <p className="text-xs text-muted-foreground">Upload any relevant file (e.g., a summary, notes, or related contract).</p>
+                            <p className="text-xs text-muted-foreground">This document provides context for the AI, if needed (e.g., a summary, notes).</p>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="jurisdiction">Jurisdiction</Label>
@@ -126,7 +138,7 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="additionalInstructions">Additional Instructions (Optional)</Label>
-                            <Textarea id="additionalInstructions" name="additionalInstructions" placeholder="Any specific clauses or points to include..." defaultValue={state.fields?.additionalInstructions} />
+                            <Textarea id="additionalInstructions" name="additionalInstructions" placeholder="Any specific clauses or points for the AI to include..." defaultValue={state.fields?.additionalInstructions} />
                         </div>
                         <SubmitButton>Generate Document</SubmitButton>
                         {state.error && <p className="text-sm text-destructive text-center mt-2">{state.message}</p>}
