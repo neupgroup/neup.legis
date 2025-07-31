@@ -5,7 +5,7 @@ import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/ge
 import { fileToDataUrl } from '@/lib/utils';
 import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts, PDFFont } from 'pdf-lib';
 
 export type GenerateDocumentState = {
   result?: { documentId: string };
@@ -136,110 +136,126 @@ async function drawHtmlAsText(htmlContent: string) {
     const { width, height } = page.getSize();
     const margin = 50;
     const maxWidth = width - margin * 2;
+    let y = height - margin;
 
     const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const helveticaBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     const helveticaItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
     const helveticaBoldItalic = await pdfDoc.embedFont(StandardFonts.HelveticaBoldOblique);
-
-    let y = height - margin;
     
+    let isBold = false;
+    let isItalic = false;
+    let isUnderline = false;
+    let isOl = false;
+    let olCounter = 1;
+
     const checkNewPage = (lineHeight: number) => {
         if (y - lineHeight < margin) {
             page = pdfDoc.addPage();
             y = height - margin;
         }
     };
-
+    
     const moveDown = (amount: number) => {
         y -= amount;
-        checkNewPage(0);
     };
     
-    const lines = htmlContent
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/<\/(h[1-3]|p|li)>/gi, '\n')
-        .split('\n');
+    const getCurrentFont = () => {
+        if (isBold && isItalic) return helveticaBoldItalic;
+        if (isBold) return helveticaBold;
+        if (isItalic) return helveticaItalic;
+        return helvetica;
+    };
 
-    for (let line of lines) {
+    const simplifiedHtml = htmlContent
+        .replace(/<\/p>|<\/h[1-3]>|<\/li>/gi, '\n')
+        .replace(/<br\s*\/?>/gi, '\n');
+
+    const elements = simplifiedHtml.split(/(<[^>]+>)/g);
+
+    for (const element of elements) {
+        if (element.startsWith('<')) {
+            if (element.match(/<b>|<strong>/i)) isBold = true;
+            else if (element.match(/<\/b>|<\/strong>/i)) isBold = false;
+            else if (element.match(/<i>|<em>/i)) isItalic = true;
+            else if (element.match(/<\/i>|<\/em>/i)) isItalic = false;
+            else if (element.match(/<u>/i)) isUnderline = true;
+            else if (element.match(/<\/u>/i)) isUnderline = false;
+            else if (element.match(/<ol>/i)) { isOl = true; olCounter = 1; }
+            else if (element.match(/<\/ol>/i)) isOl = false;
+            else if (element.match(/<li>/i)) {
+                 const bullet = isOl ? `${olCounter++}.` : '•';
+                 checkNewPage(18);
+                 page.drawText(bullet, { x: margin, y, font: helvetica, size: 12, color: rgb(0, 0, 0) });
+            }
+            continue;
+        }
+        
+        let text = decodeHtmlEntities(element);
+        if (!text.trim()) continue;
+
+        const isListItem = element.trimStart() !== text;
+        const indent = isListItem ? 20 : 0;
+        let currentX = margin + indent;
+
         let fontSize = 12;
-        let lineSpacing = 18;
-        let isListItem = false;
-        let isBold = false;
-        let isItalic = false;
-        let isUnderline = false; // Not directly supported by pdf-lib standard fonts, but we can track it.
+        let lineHeight = 15;
 
-        if (line.match(/<h[1-3]/i)) {
-            fontSize = 18;
-            lineSpacing = 24;
-            isBold = true;
-            checkNewPage(lineSpacing + 10);
-            moveDown(10);
+        // Naive heading check based on previous tags (not robust)
+        // A proper parser would be better. This is an approximation.
+        if (isBold) { // Approximation for headings
+           // fontSize = 16;
+           // lineHeight = 20;
         }
-        if (line.match(/<li/i)) {
-            isListItem = true;
-        }
-
-        const segments = line.split(/(<\/?(?:b|i|u|strong|em)>)/g);
-        let x = margin + (isListItem ? 20 : 0);
         
-        let lineBuffer = '';
+        checkNewPage(lineHeight);
         
-        const drawLineBuffer = (currentFont: any) => {
-            checkNewPage(lineSpacing);
-            page.drawText(lineBuffer, { x, y, font: currentFont, size: fontSize, color: rgb(0, 0, 0) });
-            if (isListItem && lineBuffer === lineBuffer.trim().split(' ')[0]) { // Draw bullet only for the first part of a wrapped list item
-                 page.drawText('•', { x: margin, y, font: helvetica, size: fontSize, color: rgb(0, 0, 0) });
-            }
-            moveDown(lineSpacing);
-            lineBuffer = '';
-        }
+        let words = text.split(' ');
+        let line = '';
 
-        for (const segment of segments) {
-            if (segment.match(/<b>|<strong>/i)) isBold = true;
-            else if (segment.match(/<i>|<em>/i)) isItalic = true;
-            else if (segment.match(/<u>/i)) isUnderline = true; // pdf-lib doesn't support underline out of box.
-            else if (segment.match(/<\/b>|<\/strong>/i)) isBold = false;
-            else if (segment.match(/<\/i>|<\/em>/i)) isItalic = false;
-            else if (segment.match(/<\/u>/i)) isUnderline = false;
-            else {
-                const cleanText = decodeHtmlEntities(segment.replace(/<[^>]+>/g, ''));
-                if (cleanText) {
-                    let currentFont = helvetica;
-                    if (isBold && isItalic) currentFont = helveticaBoldItalic;
-                    else if (isBold) currentFont = helveticaBold;
-                    else if (isItalic) currentFont = helveticaItalic;
+        for (const word of words) {
+            const font = getCurrentFont();
+            const currentWidth = font.widthOfTextAtSize(line + ' ' + word, fontSize);
 
-                    const words = cleanText.split(' ');
-                    for (const word of words) {
-                        const testLine = lineBuffer ? `${lineBuffer} ${word}` : word;
-                        const testWidth = currentFont.widthOfTextAtSize(testLine, fontSize);
-                        
-                        if (x + testWidth > width - margin) {
-                            drawLineBuffer(currentFont);
-                            x = margin + (isListItem ? 20 : 0); // Reset x for new line
-                            lineBuffer = word;
-                        } else {
-                            lineBuffer = testLine;
-                        }
-                    }
+            if (currentX + currentWidth > width - margin) {
+                // Draw current line
+                page.drawText(line, { x: currentX, y, font, size: fontSize, color: rgb(0,0,0) });
+                if (isUnderline) {
+                    const lineWidth = font.widthOfTextAtSize(line, fontSize);
+                    page.drawLine({
+                        start: { x: currentX, y: y - 2 },
+                        end: { x: currentX + lineWidth, y: y - 2 },
+                        thickness: 0.5,
+                        color: rgb(0, 0, 0),
+                    });
                 }
+                
+                moveDown(lineHeight);
+                checkNewPage(lineHeight);
+                line = word;
+            } else {
+                line = line ? line + ' ' + word : word;
             }
         }
         
-        // Draw any remaining text in the buffer
-        if (lineBuffer) {
-            let currentFont = helvetica;
-            if (isBold && isItalic) currentFont = helveticaBoldItalic;
-            else if (isBold) currentFont = helveticaBold;
-            else if (isItalic) currentFont = helveticaItalic;
-
-            drawLineBuffer(currentFont);
+        // Draw remaining line
+        if (line) {
+            const font = getCurrentFont();
+            page.drawText(line, { x: currentX, y, font, size: fontSize, color: rgb(0,0,0) });
+             if (isUnderline) {
+                const lineWidth = font.widthOfTextAtSize(line, fontSize);
+                page.drawLine({
+                    start: { x: currentX, y: y - 2 },
+                    end: { x: currentX + lineWidth, y: y - 2 },
+                    thickness: 0.5,
+                    color: rgb(0, 0, 0),
+                });
+            }
+            moveDown(lineHeight);
         }
         
-        // Add extra space after paragraphs
-        if (line.match(/<p/i) && line.replace(/<[^>]+>/g, '').trim()) {
-            moveDown(6);
+        if (element.endsWith('\n')) {
+             moveDown(lineHeight * 0.5); // Extra space for paragraph break
         }
     }
     
@@ -256,3 +272,5 @@ export async function downloadPdf(htmlContent: string) {
         throw new Error("Failed to generate PDF.");
     }
 }
+
+    
