@@ -1,0 +1,130 @@
+
+"use client";
+
+import { useActionState, useEffect, useState } from 'react';
+import { useFormStatus } from 'react-dom';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { ChevronLeft, Loader2, Wand2 } from 'lucide-react';
+import { doc, getDoc } from "firebase/firestore";
+import { db } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { handleGenerateDocument, type GenerateDocumentState } from '../../actions';
+
+interface Template {
+  id: string;
+  title: string;
+}
+
+function SubmitButton({ children }: { children: React.ReactNode }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" disabled={pending} className="w-full">
+      {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+      {children}
+    </Button>
+  );
+}
+
+export default function NewDocumentFromTemplatePage({ params }: { params: { id: string }}) {
+    const { id } = params;
+    const { toast } = useToast();
+    const [template, setTemplate] = useState<Template | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    const [state, formAction] = useActionState(handleGenerateDocument.bind(null, id), {});
+
+    useEffect(() => {
+        if (state?.error) {
+            toast({
+                variant: 'destructive',
+                title: state.error,
+                description: state.message,
+            });
+        }
+    }, [state, toast]);
+
+    useEffect(() => {
+        const fetchTemplate = async () => {
+            if (id) {
+                setLoading(true);
+                const docRef = doc(db, "templates", id);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    setTemplate({ id: docSnap.id, ...docSnap.data() } as Template);
+                } else {
+                    toast({ variant: "destructive", title: "Error", description: "Template not found." });
+                }
+                setLoading(false);
+            }
+        };
+        fetchTemplate();
+    }, [id, toast]);
+
+    if (loading) {
+        return (
+             <div className="p-4 md:p-6 space-y-6 max-w-2xl mx-auto">
+                 <Skeleton className="h-8 w-48" />
+                 <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-64" />
+                        <Skeleton className="h-4 w-full mt-2" />
+                    </CardHeader>
+                     <CardContent className="space-y-6">
+                        <div className="space-y-2"><Skeleton className="h-4 w-24" /><Skeleton className="h-10 w-full" /></div>
+                        <div className="space-y-2"><Skeleton className="h-4 w-24" /><Skeleton className="h-10 w-full" /></div>
+                        <div className="space-y-2"><Skeleton className="h-4 w-24" /><Skeleton className="h-20 w-full" /></div>
+                        <Skeleton className="h-10 w-full" />
+                     </CardContent>
+                 </Card>
+             </div>
+        );
+    }
+    
+    if (!template) {
+        return <div className="p-6 text-center">Template not found.</div>
+    }
+
+    return (
+        <div className="p-4 md:p-6 space-y-6 max-w-2xl mx-auto">
+             <Button variant="outline" size="sm" asChild>
+                <Link href={`/document-generator/${id}`}>
+                    <ChevronLeft className="mr-2 h-4 w-4" />
+                    Back to Template
+                </Link>
+            </Button>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Create: {template.title}</CardTitle>
+                    <CardDescription>Fill in the details below to generate a new document using the "{template.title}" template.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <form action={formAction} className="space-y-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="caseDocument">Upload Supporting Document</Label>
+                            <Input id="caseDocument" name="caseDocument" type="file" required />
+                            <p className="text-xs text-muted-foreground">Upload any relevant file (e.g., a summary, notes, or related contract).</p>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="jurisdiction">Jurisdiction</Label>
+                            <Input id="jurisdiction" name="jurisdiction" placeholder="e.g., California, Federal" required defaultValue={state.fields?.jurisdiction}/>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="additionalInstructions">Additional Instructions (Optional)</Label>
+                            <Textarea id="additionalInstructions" name="additionalInstructions" placeholder="Any specific clauses or points to include..." defaultValue={state.fields?.additionalInstructions} />
+                        </div>
+                        <SubmitButton>Generate Document</SubmitButton>
+                        {state.error && <p className="text-sm text-destructive text-center mt-2">{state.message}</p>}
+                    </form>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}

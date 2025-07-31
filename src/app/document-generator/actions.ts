@@ -5,6 +5,7 @@ import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/ge
 import { fileToDataUrl } from '@/lib/utils';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { redirect } from 'next/navigation';
 
 export type GenerateDocumentState = {
   result?: { htmlContent: string };
@@ -15,45 +16,31 @@ export type GenerateDocumentState = {
 
 
 export async function handleGenerateDocument(
+  templateId: string,
   prevState: GenerateDocumentState,
   formData: FormData
 ): Promise<GenerateDocumentState> {
   
-  let documentType = formData.get('documentType')?.toString();
   const jurisdiction = formData.get('jurisdiction');
   const additionalInstructions = formData.get('additionalInstructions');
   const caseDocument = formData.get('caseDocument');
 
   const fields: Record<string, string> = {
-    documentType: documentType ?? '',
     jurisdiction: jurisdiction?.toString() ?? '',
     additionalInstructions: additionalInstructions?.toString() ?? '',
   };
-
-  if (!documentType) {
-    return {
-      error: 'Invalid form data.',
-      fields,
-      message: 'Document type is required.',
-    };
-  }
-
-  // If documentType is a firestore ID, get the title
-  const isFirestoreId = !documentType.includes(' ') && documentType !== 'other_custom'; 
   
-  let documentTitle = documentType;
-  if (isFirestoreId) {
-      try {
-          const docRef = doc(db, "templates", documentType);
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-              documentTitle = docSnap.data().title;
-          } else {
-              return { error: 'Invalid form data.', message: 'Selected template not found.' };
-          }
-      } catch (e) {
-          return { error: 'Database error.', message: 'Could not retrieve template details.' };
+  let documentTitle = '';
+  try {
+      const docRef = doc(db, "templates", templateId);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+          documentTitle = docSnap.data().title;
+      } else {
+          return { error: 'Invalid form data.', message: 'Selected template not found.' };
       }
+  } catch (e) {
+      return { error: 'Database error.', message: 'Could not retrieve template details.' };
   }
 
 
@@ -85,8 +72,11 @@ export async function handleGenerateDocument(
     };
 
     const result = await generateLegalDocument(input);
-
-    return { result: { htmlContent: result.legalDocumentDraft }, message: 'Document generated successfully.' };
+    
+    // For now, we don't have a place to display the single generated document.
+    // Let's redirect back to the list of templates for now.
+    // In a real app, you might redirect to a page showing the generated doc.
+    
   } catch (e: any) {
     return {
       error: 'Failed to generate document.',
@@ -94,6 +84,7 @@ export async function handleGenerateDocument(
       fields,
     };
   }
-}
 
-    
+  // On success, redirect to the template detail page.
+  redirect(`/document-generator/${templateId}?success=true`);
+}
