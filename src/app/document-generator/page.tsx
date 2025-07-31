@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useFormStatus } from 'react-dom';
@@ -10,10 +11,21 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { FileCheck2, FileText, Loader2, Wand2, Download, FileType, Paintbrush } from 'lucide-react';
+import { FileCheck2, FileText, Loader2, Wand2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { collection, getDocs } from "firebase/firestore";
+import { db } from '@/lib/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
+
+
+interface Template {
+  id: string;
+  value: string;
+  title: string;
+  description: string;
+}
+
 
 function SubmitButton({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus();
@@ -25,16 +37,7 @@ function SubmitButton({ children }: { children: React.ReactNode }) {
   );
 }
 
-const templates = [
-  { value: "non_disclosure_agreement", title: "Non-Disclosure Agreement", description: "A standard NDA to protect confidential information." },
-  { value: "last_will_and_testament", title: "Last Will and Testament", description: "Designate beneficiaries for your assets." },
-  { value: "residential_lease_agreement", title: "Residential Lease Agreement", description: "Contract for leasing a residential property." },
-  { value: "employment_contract", title: "Employment Contract", description: "Define terms of employment between employer and employee." },
-  { value: "bill_of_sale", title: "Bill of Sale", description: "Transfer ownership of personal property." },
-  { value: "power_of_attorney", title: "Power of Attorney", description: "Grant legal authority to another person." },
-];
-
-function TemplateDialog({ template, open, onOpenChange, onFormSubmit }: { template: typeof templates[0] | null, open: boolean, onOpenChange: (open: boolean) => void, onFormSubmit: (result: GenerateDocumentState) => void }) {
+function TemplateDialog({ template, open, onOpenChange, onFormSubmit }: { template: Template | null, open: boolean, onOpenChange: (open: boolean) => void, onFormSubmit: (result: GenerateDocumentState) => void }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction] = useActionState(handleGenerateDocument, {});
 
@@ -88,16 +91,46 @@ export default function DocumentGeneratorPage() {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
-  const [initialState, setInitialState] = useState<GenerateDocumentState>({});
+  const [initialState] = useState<GenerateDocumentState>({});
   const [state, formAction] = useActionState(handleGenerateDocument, initialState);
   
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(true);
+
   const [activeTab, setActiveTab] = useState("templates");
   const [documentType, setDocumentType] = useState('');
   const [generatedHtml, setGeneratedHtml] = useState<string | undefined>(undefined);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<typeof templates[0] | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
 
-  const handleTemplateClick = (template: typeof templates[0]) => {
+  useEffect(() => {
+    const fetchTemplates = async () => {
+      setLoadingTemplates(true);
+      try {
+        const querySnapshot = await getDocs(collection(db, "templates"));
+        const templatesData = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          value: doc.id,
+          title: doc.data().title || 'Untitled',
+          description: doc.data().description || 'No description available.',
+        }));
+        setTemplates(templatesData);
+      } catch (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Error fetching templates',
+          description: 'Could not load document templates from the database.',
+        });
+      } finally {
+        setLoadingTemplates(false);
+      }
+    };
+
+    fetchTemplates();
+  }, [toast]);
+
+
+  const handleTemplateClick = (template: Template) => {
     setSelectedTemplate(template);
     setIsDialogOpen(true);
   }
@@ -169,7 +202,7 @@ export default function DocumentGeneratorPage() {
                           <SelectValue placeholder="Select document type" />
                         </SelectTrigger>
                         <SelectContent>
-                          {templates.map(t => <SelectItem key={t.value} value={t.value}>{t.title}</SelectItem>)}
+                          {templates.map(t => <SelectItem key={t.value} value={t.title}>{t.title}</SelectItem>)}
                           <SelectItem value="other_custom">Other (Custom)</SelectItem>
                         </SelectContent>
                       </Select>
@@ -214,26 +247,36 @@ export default function DocumentGeneratorPage() {
               <CardDescription>Choose from a list of standard legal document templates to get started.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {templates.map((template) => (
-                <Card 
-                  key={template.title} 
-                  className="hover:shadow-md transition-shadow cursor-pointer flex flex-col"
-                  onClick={() => handleTemplateClick(template)}
-                >
-                  <CardHeader>
-                    <div className="flex items-center gap-4">
-                      <FileText className="w-6 h-6 text-primary" />
-                      <CardTitle className="text-lg">{template.title}</CardTitle>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex-grow">
-                    <p className="text-sm text-muted-foreground">{template.description}</p>
-                  </CardContent>
-                   <CardFooter>
-                    <Button variant="outline" className="w-full">Start with this template</Button>
-                  </CardFooter>
-                </Card>
-              ))}
+              {loadingTemplates ? (
+                [...Array(6)].map((_, i) => (
+                  <Card key={i}>
+                    <CardHeader><Skeleton className="h-6 w-3/4" /></CardHeader>
+                    <CardContent><Skeleton className="h-10 w-full" /></CardContent>
+                    <CardFooter><Skeleton className="h-10 w-full" /></CardFooter>
+                  </Card>
+                ))
+              ) : (
+                templates.map((template) => (
+                  <Card 
+                    key={template.id} 
+                    className="hover:shadow-md transition-shadow cursor-pointer flex flex-col"
+                    onClick={() => handleTemplateClick(template)}
+                  >
+                    <CardHeader>
+                      <div className="flex items-center gap-4">
+                        <FileText className="w-6 h-6 text-primary" />
+                        <CardTitle className="text-lg">{template.title}</CardTitle>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="flex-grow">
+                      <p className="text-sm text-muted-foreground">{template.description}</p>
+                    </CardContent>
+                     <CardFooter>
+                      <Button variant="outline" className="w-full">Start with this template</Button>
+                    </CardFooter>
+                  </Card>
+                ))
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -247,3 +290,5 @@ export default function DocumentGeneratorPage() {
     </div>
   );
 }
+
+    

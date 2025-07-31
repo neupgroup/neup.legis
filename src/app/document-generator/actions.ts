@@ -1,7 +1,10 @@
+
 'use server';
 
 import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/generate-legal-document';
 import { fileToDataUrl } from '@/lib/utils';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 export type GenerateDocumentState = {
   result?: { htmlContent: string };
@@ -16,13 +19,13 @@ export async function handleGenerateDocument(
   formData: FormData
 ): Promise<GenerateDocumentState> {
   
-  const documentType = formData.get('documentType');
+  let documentType = formData.get('documentType')?.toString();
   const jurisdiction = formData.get('jurisdiction');
   const additionalInstructions = formData.get('additionalInstructions');
   const caseDocument = formData.get('caseDocument');
 
   const fields: Record<string, string> = {
-    documentType: documentType?.toString() ?? '',
+    documentType: documentType ?? '',
     jurisdiction: jurisdiction?.toString() ?? '',
     additionalInstructions: additionalInstructions?.toString() ?? '',
   };
@@ -34,6 +37,25 @@ export async function handleGenerateDocument(
       message: 'Document type is required.',
     };
   }
+
+  // If documentType is a firestore ID, get the title
+  const isFirestoreId = !documentType.includes(' ') && documentType !== 'other_custom'; 
+  
+  let documentTitle = documentType;
+  if (isFirestoreId) {
+      try {
+          const docRef = doc(db, "templates", documentType);
+          const docSnap = await getDoc(docRef);
+          if (docSnap.exists()) {
+              documentTitle = docSnap.data().title;
+          } else {
+              return { error: 'Invalid form data.', message: 'Selected template not found.' };
+          }
+      } catch (e) {
+          return { error: 'Database error.', message: 'Could not retrieve template details.' };
+      }
+  }
+
 
   if (!jurisdiction) {
     return {
@@ -56,7 +78,7 @@ export async function handleGenerateDocument(
     const caseDocumentDataUri = await fileToDataUrl(caseDocument);
 
     const input: GenerateLegalDocumentInput = {
-      documentType: documentType.toString(),
+      documentType: documentTitle,
       jurisdiction: jurisdiction.toString(),
       additionalInstructions: additionalInstructions?.toString(),
       caseDocumentDataUri,
@@ -73,3 +95,5 @@ export async function handleGenerateDocument(
     };
   }
 }
+
+    
