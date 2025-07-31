@@ -39,6 +39,8 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateLegalDocumentOutputSchema},
   prompt: `You are an expert legal assistant. You have been given a partially completed legal document. Your task is to fill in the section marked with '{{ai.intervene}}'.
 
+When generating content, you MUST use HTML for formatting where appropriate. You can use tags like <h3> for subtitles, <p> for paragraphs, <ul> and <ol> for lists, and <b>, <i>, or <u> for emphasis. This will ensure the final document is well-structured and readable.
+
 Do not alter any other part of the document. Only replace the '{{ai.intervene}}' placeholder with the necessary legal clauses and text based on the document's context.
 
 Document Type: "{{documentType}}"
@@ -50,7 +52,7 @@ Partially Completed Document:
 {{{partiallyCompletedDocument}}}
 ---
 
-Based on the context, generate the content for the '{{ai.intervene}}' section. The final output should be the complete document, with your generated content seamlessly integrated.
+Based on the context, generate the formatted HTML content for the '{{ai.intervene}}' section. The final output should be the complete document, with your generated content seamlessly integrated.
 `,
 });
 
@@ -78,7 +80,7 @@ const generateLegalDocumentFlow = ai.defineFlow(
          name: 'generateInterventionContent',
          input: {schema: GenerateLegalDocumentInputSchema},
          output: {schema: z.object({interventionText: z.string()})},
-         prompt: `Based on the following document, generate only the legal text required to replace the '{{ai.intervene}}' placeholder. Do not output the full document.
+         prompt: `Based on the following document, generate only the legal text required to replace the '{{ai.intervene}}' placeholder. Do not output the full document. Use HTML for formatting (p, ul, ol, li, b, i, u, h3).
 
 Document Context:
 ---
