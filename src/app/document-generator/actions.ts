@@ -143,9 +143,7 @@ async function drawHtmlAsText(htmlContent: string) {
     const helveticaBoldItalic = await pdfDoc.embedFont(StandardFonts.HelveticaBoldOblique);
 
     let y = height - margin;
-    let isBold = false;
-    let isItalic = false;
-
+    
     const checkNewPage = (lineHeight: number) => {
         if (y - lineHeight < margin) {
             page = pdfDoc.addPage();
@@ -155,6 +153,7 @@ async function drawHtmlAsText(htmlContent: string) {
 
     const moveDown = (amount: number) => {
         y -= amount;
+        checkNewPage(0);
     };
     
     const lines = htmlContent
@@ -166,10 +165,14 @@ async function drawHtmlAsText(htmlContent: string) {
         let fontSize = 12;
         let lineSpacing = 18;
         let isListItem = false;
+        let isBold = false;
+        let isItalic = false;
+        let isUnderline = false; // Not directly supported by pdf-lib standard fonts, but we can track it.
 
         if (line.match(/<h[1-3]/i)) {
             fontSize = 18;
             lineSpacing = 24;
+            isBold = true;
             checkNewPage(lineSpacing + 10);
             moveDown(10);
         }
@@ -177,66 +180,65 @@ async function drawHtmlAsText(htmlContent: string) {
             isListItem = true;
         }
 
-        const segments = line.split(/(<\/?(?:b|i|strong|em|u)>)/g);
+        const segments = line.split(/(<\/?(?:b|i|u|strong|em)>)/g);
         let x = margin + (isListItem ? 20 : 0);
-
-        const textToDraw = [];
-        let currentText = '';
-        let currentFont = helvetica;
+        
+        let lineBuffer = '';
+        
+        const drawLineBuffer = (currentFont: any) => {
+            checkNewPage(lineSpacing);
+            page.drawText(lineBuffer, { x, y, font: currentFont, size: fontSize, color: rgb(0, 0, 0) });
+            if (isListItem && lineBuffer === lineBuffer.trim().split(' ')[0]) { // Draw bullet only for the first part of a wrapped list item
+                 page.drawText('•', { x: margin, y, font: helvetica, size: fontSize, color: rgb(0, 0, 0) });
+            }
+            moveDown(lineSpacing);
+            lineBuffer = '';
+        }
 
         for (const segment of segments) {
             if (segment.match(/<b>|<strong>/i)) isBold = true;
             else if (segment.match(/<i>|<em>/i)) isItalic = true;
+            else if (segment.match(/<u>/i)) isUnderline = true; // pdf-lib doesn't support underline out of box.
             else if (segment.match(/<\/b>|<\/strong>/i)) isBold = false;
             else if (segment.match(/<\/i>|<\/em>/i)) isItalic = false;
+            else if (segment.match(/<\/u>/i)) isUnderline = false;
             else {
-                const cleanText = decodeHtmlEntities(segment.replace(/<[^>]+>/g, '')).trim();
+                const cleanText = decodeHtmlEntities(segment.replace(/<[^>]+>/g, ''));
                 if (cleanText) {
+                    let currentFont = helvetica;
                     if (isBold && isItalic) currentFont = helveticaBoldItalic;
                     else if (isBold) currentFont = helveticaBold;
                     else if (isItalic) currentFont = helveticaItalic;
-                    else currentFont = helvetica;
-                    
-                    currentText += cleanText + ' ';
+
+                    const words = cleanText.split(' ');
+                    for (const word of words) {
+                        const testLine = lineBuffer ? `${lineBuffer} ${word}` : word;
+                        const testWidth = currentFont.widthOfTextAtSize(testLine, fontSize);
+                        
+                        if (x + testWidth > width - margin) {
+                            drawLineBuffer(currentFont);
+                            x = margin + (isListItem ? 20 : 0); // Reset x for new line
+                            lineBuffer = word;
+                        } else {
+                            lineBuffer = testLine;
+                        }
+                    }
                 }
             }
         }
         
-        currentText = currentText.trim();
+        // Draw any remaining text in the buffer
+        if (lineBuffer) {
+            let currentFont = helvetica;
+            if (isBold && isItalic) currentFont = helveticaBoldItalic;
+            else if (isBold) currentFont = helveticaBold;
+            else if (isItalic) currentFont = helveticaItalic;
 
-        if (currentText) {
-            // Word wrapping logic
-            const words = currentText.split(' ');
-            let lineBuffer = '';
-
-            for (const word of words) {
-                const testLine = lineBuffer ? `${lineBuffer} ${word}` : word;
-                const testWidth = currentFont.widthOfTextAtSize(testLine, fontSize);
-                
-                if (testWidth > maxWidth - (isListItem ? 20 : 0)) {
-                    checkNewPage(lineSpacing);
-                    page.drawText(lineBuffer, { x, y, font: currentFont, size: fontSize, color: rgb(0, 0, 0) });
-                    if(isListItem && lineBuffer === words[0]) {
-                        page.drawText('•', { x: margin, y, font: helvetica, size: fontSize, color: rgb(0, 0, 0) });
-                    }
-                    moveDown(lineSpacing);
-                    lineBuffer = word;
-                } else {
-                    lineBuffer = testLine;
-                }
-            }
-
-            // Draw remaining text in buffer
-            checkNewPage(lineSpacing);
-            page.drawText(lineBuffer, { x, y, font: currentFont, size: fontSize, color: rgb(0, 0, 0) });
-            if (isListItem) {
-                 page.drawText('•', { x: margin, y, font: helvetica, size: fontSize, color: rgb(0, 0, 0) });
-            }
-            moveDown(lineSpacing);
+            drawLineBuffer(currentFont);
         }
         
         // Add extra space after paragraphs
-        if (line.match(/<p/i) && currentText.trim()) {
+        if (line.match(/<p/i) && line.replace(/<[^>]+>/g, '').trim()) {
             moveDown(6);
         }
     }
