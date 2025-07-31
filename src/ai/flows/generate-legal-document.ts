@@ -64,7 +64,7 @@ const generateLegalDocumentFlow = ai.defineFlow(
   async input => {
     // If AI intervention is not required, we can just remove the placeholder and return.
     if (!input.partiallyCompletedDocument.includes('{{ai.intervene}}')) {
-        return { completedDocument: input.partiallyCompletedDocument };
+        return { completedDocument: input.partiallyCompletedDocument.replace('{{ai.intervene}}', '') };
     }
 
     const {output} = await prompt(input);
@@ -72,11 +72,22 @@ const generateLegalDocumentFlow = ai.defineFlow(
     // Ensure the AI's output is correctly merged by replacing the placeholder.
     // The prompt asks the AI to return the whole document, but as a fallback, we can do the replacement here.
     if (output?.completedDocument.includes('{{ai.intervene}}')) {
-       // If the AI failed to replace, we do it manually with its output.
-       // This assumes the AI still outputs the full document text.
-       // A more robust solution might be needed if the AI only outputs the intervention part.
-       const aiContent = (await prompt(input)).output?.completedDocument ?? '';
-       const finalDoc = input.partiallyCompletedDocument.replace('{{ai.intervene}}', aiContent);
+       // This fallback logic handles cases where the model might fail to replace the placeholder itself.
+       // It generates the content again, but this time we assume the output is just the replacement text.
+       const interventionPrompt = ai.definePrompt({
+         name: 'generateInterventionContent',
+         input: {schema: GenerateLegalDocumentInputSchema},
+         output: {schema: z.object({interventionText: z.string()})},
+         prompt: `Based on the following document, generate only the legal text required to replace the '{{ai.intervene}}' placeholder. Do not output the full document.
+
+Document Context:
+---
+{{{partiallyCompletedDocument}}}
+---
+`,
+       });
+       const {output: interventionOutput} = await interventionPrompt(input);
+       const finalDoc = input.partiallyCompletedDocument.replace('{{ai.intervene}}', interventionOutput?.interventionText || '');
        return { completedDocument: finalDoc };
     }
 

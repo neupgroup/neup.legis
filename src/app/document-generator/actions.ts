@@ -36,9 +36,9 @@ export async function handleGenerateDocument(
   if (!jurisdiction) {
     return { error: 'Invalid form data.', message: 'Jurisdiction is required.', fields };
   }
-  if (!caseDocument || !(caseDocument instanceof File) || caseDocument.size === 0) {
-     return { error: 'Invalid form data.', message: 'A supporting document is required.', fields };
-  }
+  
+  // Case document is now optional for AI intervention
+  const caseFile = caseDocument instanceof File && caseDocument.size > 0 ? caseDocument : null;
 
   let templateData: { title: string, format: string, aiRequired: boolean };
   try {
@@ -70,24 +70,15 @@ export async function handleGenerateDocument(
   // Second pass: AI intervention if required
   if (templateData.aiRequired && processedContent.includes('{{ai.intervene}}')) {
     try {
-      const caseDocumentDataUri = await fileToDataUrl(caseDocument as File);
-
+      
       const input: GenerateLegalDocumentInput = {
         documentType: templateData.title,
         jurisdiction: jurisdiction.toString(),
         additionalInstructions: additionalInstructions?.toString(),
         partiallyCompletedDocument: processedContent
       };
-      
-      // The AI flow is complex and now expects a different input.
-      // For now, let's just make a simple replacement. A more robust flow is needed.
-      const aiInputForPrompt = {
-         ...input,
-         // We still need to provide the document for context, even if not in the schema
-         caseDocumentDataUri: caseDocumentDataUri,
-      }
 
-      const result = await generateLegalDocument(aiInputForPrompt);
+      const result = await generateLegalDocument(input);
       finalHtmlContent = result.completedDocument;
 
     } catch (e: any) {
@@ -99,7 +90,7 @@ export async function handleGenerateDocument(
     }
   } else {
      // If AI is not required, just remove the placeholder if it exists
-     finalHtmlContent = finalHtmlContent.replace('{{ai.intervene}}', '');
+     finalHtmlContent = finalHtmlContent.replace(/{{ai.intervene}}/g, '');
   }
 
   try {
