@@ -1,0 +1,103 @@
+
+"use client";
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Save, Copy } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import 'react-simple-wysiwyg/dist/readme.css';
+import { useToast } from '@/hooks/use-toast';
+
+const Editor = dynamic(() => import('react-simple-wysiwyg').then(mod => mod.default), { ssr: false });
+
+
+const placeholderTags = [
+    { tag: "{{ai.intervene}}", description: "Where AI should add content." },
+    { tag: "{{form.full_name}}", description: "The client's full name." },
+    { tag: "{{form.address}}", description: "The client's address." },
+    { tag: "{{form.case_description}}", description: "The user-provided case description." },
+    { tag: "{{form.date}}", description: "The current date." },
+];
+
+export default function TemplateEditorPage() {
+    const { toast } = useToast();
+    const [html, setHtml] = useState('<h1>New Document Template</h1><p>Start writing your document here...</p><p>{{ai.intervene}}</p>');
+    const [templateName, setTemplateName] = useState("My New Template");
+
+    function onChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+        setHtml(e.target.value);
+    }
+    
+    const copyToClipboard = (text: string) => {
+        navigator.clipboard.writeText(text);
+        toast({
+            title: "Copied to clipboard",
+            description: text,
+        });
+    }
+
+    return (
+        <div className="p-4 md:p-6 space-y-6">
+            <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h1 className="text-3xl font-bold font-headline">Template Editor</h1>
+                    <p className="text-muted-foreground">Create and edit document templates with dynamic placeholders.</p>
+                </div>
+                 <Button>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Template
+                </Button>
+            </header>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2">
+                    <Card>
+                        <CardHeader>
+                            <div className="space-y-2">
+                                <Label htmlFor="templateName">Template Name</Label>
+                                <Input 
+                                    id="templateName" 
+                                    value={templateName} 
+                                    onChange={(e) => setTemplateName(e.target.value)} 
+                                    placeholder="e.g., Cease and Desist Letter"
+                                />
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                             <Editor 
+                                value={html} 
+                                onChange={onChange}
+                                containerProps={{ style: { height: '600px', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius)' } }}
+                             />
+                        </CardContent>
+                    </Card>
+                </div>
+                <div>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Placeholders</CardTitle>
+                            <CardDescription>Click to copy and then paste these into the editor.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                           {placeholderTags.map(item => (
+                               <div key={item.tag} className="flex items-center justify-between p-2 border rounded-md bg-muted/50">
+                                   <div>
+                                       <p className="font-mono text-sm text-primary">{item.tag}</p>
+                                       <p className="text-xs text-muted-foreground">{item.description}</p>
+                                   </div>
+                                   <Button variant="ghost" size="icon" onClick={() => copyToClipboard(item.tag)}>
+                                       <Copy className="h-4 w-4"/>
+                                       <span className="sr-only">Copy</span>
+                                   </Button>
+                               </div>
+                           ))}
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </div>
+    );
+}

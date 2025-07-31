@@ -8,7 +8,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
-import { Landmark, Home, Bot, FileText, Users, Gavel, BookOpen, FilePlus, LayoutDashboard, Settings } from 'lucide-react';
+import { Landmark, Home, Bot, FileText, Users, Gavel, BookOpen, FilePlus, LayoutDashboard, Settings, Edit } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -24,6 +24,7 @@ const navItems = [
 
 const secondaryNavItems = [
     { href: '/manage/document', label: 'Manage Documents', icon: Settings },
+    { href: '/manage/document/editor', label: 'Template Editor', icon: Edit },
     { href: '/landing', label: 'Landing Page', icon: LayoutDashboard },
 ]
 
@@ -65,7 +66,7 @@ export function SidebarNav() {
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === item.href}
+                isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
                 tooltip={item.label}
               >
                 <Link href={item.href}>
