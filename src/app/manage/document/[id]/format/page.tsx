@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,9 +11,6 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 
-
-const Editor = dynamic(() => import('react-simple-wysiwyg').then(mod => mod.default), { ssr: false });
-
 const placeholderTags = [
     { tag: "{{ai.intervene}}", description: "Where AI should add content." },
     { tag: "{{form.full_name}}", description: "The client's full name." },
@@ -22,17 +19,57 @@ const placeholderTags = [
     { tag: "{{form.date}}", description: "The current date." },
 ];
 
+const LoadingSkeleton = () => (
+    <div className="p-4 md:p-6 space-y-6">
+        <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <Skeleton className="h-8 w-32" />
+                <Skeleton className="h-4 w-64 mt-2" />
+            </div>
+            <Skeleton className="h-10 w-32" />
+        </header>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+               <Card>
+                   <CardHeader>
+                      <Skeleton className="h-6 w-40" />
+                      <Skeleton className="h-4 w-full mt-2" />
+                   </CardHeader>
+                   <CardContent>
+                       <Skeleton className="w-full h-[600px]"/>
+                   </CardContent>
+               </Card>
+            </div>
+            <div>
+               <Card>
+                    <CardHeader>
+                       <Skeleton className="h-6 w-32" />
+                       <Skeleton className="h-4 w-48 mt-2" />
+                   </CardHeader>
+                   <CardContent className="space-y-2">
+                       {[...Array(5)].map((_, i) => (
+                           <Skeleton key={i} className="h-16 w-full" />
+                       ))}
+                   </CardContent>
+               </Card>
+            </div>
+        </div>
+   </div>
+);
+
+
 export default function TemplateEditorPage({ params }: { params: { id: string }}) {
+    const Editor = useMemo(() => dynamic(() => import('react-simple-wysiwyg').then(mod => mod.default), { ssr: false, loading: () => <Skeleton className="w-full h-[600px]"/> }), []);
     const { toast } = useToast();
     const { id } = params;
     const [html, setHtml] = useState('');
     const [templateName, setTemplateName] = useState("");
     const [loading, setLoading] = useState(true);
 
-     useEffect(() => {
+    const fetchTemplate = useCallback(async () => {
         if (id) {
-            const fetchTemplate = async () => {
-                setLoading(true);
+            setLoading(true);
+            try {
                 const docRef = doc(db, "templates", id);
                 const docSnap = await getDoc(docRef);
 
@@ -43,11 +80,17 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
                 } else {
                     toast({ variant: "destructive", title: "Error", description: "Template not found." });
                 }
+            } catch (error) {
+                 toast({ variant: "destructive", title: "Error", description: "Failed to fetch template." });
+            } finally {
                 setLoading(false);
-            };
-            fetchTemplate();
+            }
         }
     }, [id, toast]);
+
+    useEffect(() => {
+        fetchTemplate();
+    }, [fetchTemplate]);
 
 
     function onChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
@@ -76,44 +119,7 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
     }
 
     if (loading) {
-        return (
-             <div className="p-4 md:p-6 space-y-6">
-                 <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                     <div>
-                         <Skeleton className="h-8 w-32" />
-                         <Skeleton className="h-8 w-48 mt-2" />
-                         <Skeleton className="h-4 w-64 mt-2" />
-                     </div>
-                     <Skeleton className="h-10 w-32" />
-                 </header>
-                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                     <div className="lg:col-span-2">
-                        <Card>
-                            <CardHeader>
-                               <Skeleton className="h-6 w-40" />
-                               <Skeleton className="h-4 w-full mt-2" />
-                            </CardHeader>
-                            <CardContent>
-                                <Skeleton className="w-full h-[600px]"/>
-                            </CardContent>
-                        </Card>
-                     </div>
-                     <div>
-                        <Card>
-                             <CardHeader>
-                                <Skeleton className="h-6 w-32" />
-                                <Skeleton className="h-4 w-48 mt-2" />
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {[...Array(5)].map((_, i) => (
-                                    <Skeleton key={i} className="h-16 w-full" />
-                                ))}
-                            </CardContent>
-                        </Card>
-                     </div>
-                 </div>
-            </div>
-        )
+        return <LoadingSkeleton />;
     }
 
     return (
@@ -156,7 +162,7 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
                         <CardHeader>
                             <CardTitle>Placeholders</CardTitle>
                             <CardDescription>Click to copy and then paste these into the editor.</CardDescription>
-                        </Header>
+                        </CardHeader>
                         <CardContent className="space-y-2">
                            {placeholderTags.map(item => (
                                <div key={item.tag} className="flex items-center justify-between p-2 border rounded-md bg-muted/50">
