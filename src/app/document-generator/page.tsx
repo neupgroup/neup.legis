@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
 import { handleGenerateDocument, type GenerateDocumentState } from './actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,7 @@ const templates = [
 
 function TemplateDialog({ template, open, onOpenChange, onFormSubmit }: { template: typeof templates[0] | null, open: boolean, onOpenChange: (open: boolean) => void, onFormSubmit: (result: GenerateDocumentState) => void }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, formAction] = useFormState(handleGenerateDocument, {});
+  const [state, formAction] = useActionState(handleGenerateDocument, {});
 
   useEffect(() => {
     if (state.message) {
@@ -88,7 +89,7 @@ export default function DocumentGeneratorPage() {
   const formRef = useRef<HTMLFormElement>(null);
 
   const [initialState, setInitialState] = useState<GenerateDocumentState>({});
-  const [state, formAction] = useFormState(handleGenerateDocument, initialState);
+  const [state, formAction] = useActionState(handleGenerateDocument, initialState);
   
   const [activeTab, setActiveTab] = useState("templates");
   const [documentType, setDocumentType] = useState('');
@@ -163,7 +164,7 @@ export default function DocumentGeneratorPage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="documentType">Document Type</Label>
-                      <Select name="documentType" required onValueChange={setDocumentType} value={documentType}>
+                      <Select name="documentType" required onValuechange={setDocumentType} value={documentType}>
                         <SelectTrigger id="documentType">
                           <SelectValue placeholder="Select document type" />
                         </SelectTrigger>
