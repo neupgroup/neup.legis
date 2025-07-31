@@ -118,30 +118,113 @@ export async function handleGenerateDocument(
   }
 }
 
+// A simple utility to decode HTML entities
+function decodeHtmlEntities(text: string) {
+    return text.replace(/&nbsp;/g, ' ')
+               .replace(/&amp;/g, '&')
+               .replace(/&lt;/g, '<')
+               .replace(/&gt;/g, '>')
+               .replace(/&quot;/g, '"')
+               .replace(/&#39;/g, "'");
+}
+
+
+// A very basic HTML to PDF text converter using pdf-lib
+async function drawHtmlAsText(htmlContent: string) {
+    const pdfDoc = await PDFDocument.create();
+    const page = pdfDoc.addPage();
+    const { width, height } = page.getSize();
+    const margin = 50;
+    const maxWidth = width - margin * 2;
+
+    const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const helveticaBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const helveticaItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+    const helveticaBoldItalic = await pdfDoc.embedFont(StandardFonts.HelveticaBoldOblique);
+
+    let y = height - margin;
+    let inList = false;
+
+    // A very simple state for text styling
+    let isBold = false;
+    let isItalic = false;
+
+    const moveDown = (amount: number) => {
+        y -= amount;
+        if (y < margin) {
+            y = height - margin; // Naive new page, doesn't handle content splitting
+        }
+    };
+
+    // Replace <br> with newlines, remove other container tags but keep content
+    const lines = htmlContent
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(h[1-6]|p|li)>/gi, '\n')
+        .split('\n');
+    
+    for (let line of lines) {
+        // Handle list items
+        if (line.match(/<li/i)) {
+            line = '• ' + line;
+            inList = true;
+        } else if (!line.match(/<ul|<ol/i)) {
+            inList = false;
+        }
+
+        const segments = line.split(/(<\/?(?:b|i|strong|em|u)>)/g);
+        let x = margin;
+        
+        // Handle heading tags for font size
+        let fontSize = 12;
+        let lineSpacing = 18;
+        if (line.match(/<h[1-3]/i)) {
+           fontSize = 18;
+           lineSpacing = 24;
+           moveDown(10); // Extra space before heading
+        }
+
+        let currentFont = helvetica;
+        if (isBold && isItalic) currentFont = helveticaBoldItalic;
+        else if (isBold) currentFont = helveticaBold;
+        else if (isItalic) currentFont = helveticaItalic;
+        else currentFont = helvetica;
+
+        for (const segment of segments) {
+            if (segment.match(/<b>|<strong>/i)) { isBold = true; continue; }
+            if (segment.match(/<i>|<em>/i)) { isItalic = true; continue; }
+            if (segment.match(/<\/b>|<\/strong>/i)) { isBold = false; continue; }
+            if (segment.match(/<\/i>|<\/em>/i)) { isItalic = false; continue; }
+            
+            // Basic tag stripping for anything else
+            const cleanText = decodeHtmlEntities(segment.replace(/<[^>]+>/g, ''));
+            if (!cleanText.trim()) continue;
+            
+            if (isBold && isItalic) currentFont = helveticaBoldItalic;
+            else if (isBold) currentFont = helveticaBold;
+            else if (isItalic) currentFont = helveticaItalic;
+            else currentFont = helvetica;
+
+            page.drawText(cleanText, {
+                x: x,
+                y: y,
+                font: currentFont,
+                size: fontSize,
+                color: rgb(0, 0, 0),
+                maxWidth: maxWidth,
+            });
+            
+            x += currentFont.widthOfTextAtSize(cleanText, fontSize);
+        }
+        moveDown(lineSpacing);
+    }
+    
+    return pdfDoc.save();
+}
+
+
 export async function downloadPdf(htmlContent: string) {
     try {
-        const pdfDoc = await PDFDocument.create();
-        const page = pdfDoc.addPage();
-
-        // This is a simplified conversion. `pdf-lib` does not directly support HTML.
-        // We will just write the raw text content. A real app would need a more robust converter.
-        const { width, height } = page.getSize();
-        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-        
-        // Basic stripping of HTML tags for PDF content
-        const textContent = htmlContent.replace(/<[^>]*>/g, '\\n');
-        
-        page.drawText(textContent, {
-            x: 50,
-            y: height - 4 * 50,
-            font,
-            size: 12,
-            color: rgb(0, 0, 0),
-            maxWidth: width - 100,
-            lineHeight: 24,
-        });
-
-        const pdfBytes = await pdfDoc.save();
+        const pdfBytes = await drawHtmlAsText(htmlContent);
         return Buffer.from(pdfBytes).toString('base64');
     } catch (e: any) {
         console.error("PDF generation failed:", e);
