@@ -26,20 +26,18 @@ function SubmitButton() {
 }
 
 const templates = [
-  { title: "Non-Disclosure Agreement", description: "A standard NDA to protect confidential information." },
-  { title: "Last Will and Testament", description: "Designate beneficiaries for your assets." },
-  { title: "Residential Lease Agreement", description: "Contract for leasing a residential property." },
-  { title: "Employment Contract", description: "Define terms of employment between employer and employee." },
-  { title: "Bill of Sale", description: "Transfer ownership of personal property." },
-  { title: "Power of Attorney", description: "Grant legal authority to another person." },
+  { value: "non_disclosure_agreement", title: "Non-Disclosure Agreement", description: "A standard NDA to protect confidential information." },
+  { value: "last_will_and_testament", title: "Last Will and Testament", description: "Designate beneficiaries for your assets." },
+  { value: "residential_lease_agreement", title: "Residential Lease Agreement", description: "Contract for leasing a residential property." },
+  { value: "employment_contract", title: "Employment Contract", description: "Define terms of employment between employer and employee." },
+  { value: "bill_of_sale", title: "Bill of Sale", description: "Transfer ownership of personal property." },
+  { value: "power_of_attorney", title: "Power of Attorney", description: "Grant legal authority to another person." },
 ];
 
-function AIGeneratorForm() {
+function AIGeneratorForm({ documentType, setDocumentType }: { documentType: string, setDocumentType: (value: string) => void }) {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction] = useFormState(handleGenerateDocument, { result: undefined, error: undefined, message: undefined, fields: undefined });
-  const [documentType, setDocumentType] = useState('');
-
 
   useEffect(() => {
     if (state.message && state.error) {
@@ -56,7 +54,7 @@ function AIGeneratorForm() {
       formRef.current?.reset();
       setDocumentType('');
     }
-  }, [state, toast]);
+  }, [state, toast, setDocumentType]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -82,6 +80,12 @@ function AIGeneratorForm() {
                   <SelectItem value="will">Will</SelectItem>
                   <SelectItem value="legal_notice">Legal Notice</SelectItem>
                   <SelectItem value="affidavit">Affidavit</SelectItem>
+                  <SelectItem value="non_disclosure_agreement">Non-Disclosure Agreement</SelectItem>
+                  <SelectItem value="last_will_and_testament">Last Will and Testament</SelectItem>
+                  <SelectItem value="residential_lease_agreement">Residential Lease Agreement</SelectItem>
+                  <SelectItem value="employment_contract">Employment Contract</SelectItem>
+                  <SelectItem value="bill_of_sale">Bill of Sale</SelectItem>
+                  <SelectItem value="power_of_attorney">Power of Attorney</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -120,19 +124,27 @@ function AIGeneratorForm() {
 }
 
 export default function DocumentGeneratorPage() {
+  const [activeTab, setActiveTab] = useState("ai-creator");
+  const [documentType, setDocumentType] = useState('');
+
+  const handleTemplateClick = (templateValue: string) => {
+    setDocumentType(templateValue);
+    setActiveTab("ai-creator");
+  }
+
   return (
     <div className="p-4 md:p-6 space-y-6">
       <header>
         <h1 className="text-3xl font-bold font-headline">Document Generator</h1>
         <p className="text-muted-foreground">Create legal documents with AI assistance or start from a template.</p>
       </header>
-      <Tabs defaultValue="ai-creator">
+      <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="ai-creator">
         <TabsList className="grid w-full grid-cols-2 max-w-md">
           <TabsTrigger value="ai-creator">AI Creator</TabsTrigger>
           <TabsTrigger value="templates">Templates</TabsTrigger>
         </TabsList>
         <TabsContent value="ai-creator">
-          <AIGeneratorForm />
+          <AIGeneratorForm documentType={documentType} setDocumentType={setDocumentType} />
         </TabsContent>
         <TabsContent value="templates">
           <Card>
@@ -142,7 +154,11 @@ export default function DocumentGeneratorPage() {
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {templates.map((template) => (
-                <Card key={template.title} className="hover:shadow-md transition-shadow">
+                <Card 
+                  key={template.title} 
+                  className="hover:shadow-md transition-shadow cursor-pointer"
+                  onClick={() => handleTemplateClick(template.value)}
+                >
                   <CardHeader>
                     <div className="flex items-center gap-4">
                       <FileText className="w-6 h-6 text-primary" />
