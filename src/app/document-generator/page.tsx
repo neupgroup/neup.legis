@@ -13,15 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { FileCheck2, FileText, Loader2, Wand2, Download, FileType, Paintbrush } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
-import { z } from 'zod';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-
-const generateDocumentSchema = z.object({
-  documentType: z.string().min(1, 'Document type is required.'),
-  jurisdiction: z.string().min(1, 'Jurisdiction is required.'),
-  additionalInstructions: z.string().optional(),
-  caseDocument: z.any(),
-});
 
 function SubmitButton({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus();
