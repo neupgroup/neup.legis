@@ -25,6 +25,7 @@ const initialTemplate = {
 export default function EditDocumentPage({ params }: { params: { id: string }}) {
     const { toast } = useToast();
     const [template, setTemplate] = useState(initialTemplate);
+    const { id } = params;
 
     const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -96,7 +97,7 @@ export default function EditDocumentPage({ params }: { params: { id: string }}) 
                     </CardHeader>
                     <CardContent>
                         <Button asChild>
-                            <Link href={`/manage/document/${params.id}/format`}>
+                            <Link href={`/manage/document/${id}/format`}>
                                 <FileSignature className="mr-2 h-4 w-4" />
                                 Edit Document Format
                                 <ChevronRight className="ml-auto h-4 w-4" />

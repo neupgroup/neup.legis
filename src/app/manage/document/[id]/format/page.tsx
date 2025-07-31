@@ -21,6 +21,7 @@ const placeholderTags = [
 
 export default function TemplateEditorPage({ params }: { params: { id: string }}) {
     const { toast } = useToast();
+    const { id } = params;
     const [html, setHtml] = useState('<h1>New Document Template</h1><p>Start writing your document here...</p><p>{{ai.intervene}}</p>');
     const [templateName, setTemplateName] = useState("My New Template");
 
@@ -38,7 +39,7 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
 
     const handleSave = () => {
         // In a real app, you would save the `html` and `templateName` to your database.
-        console.log({ templateId: params.id, name: templateName, format: html });
+        console.log({ templateId: id, name: templateName, format: html });
         toast({
             title: "Template Saved",
             description: `The format for "${templateName}" has been updated.`
@@ -50,7 +51,7 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
             <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/manage/document/${params.id}`}>
+                        <Link href={`/manage/document/${id}`}>
                             <ChevronLeft className="mr-2 h-4 w-4" />
                             Back to Template
                         </Link>
