@@ -8,7 +8,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
-import { Landmark, Home, Bot, FileText, Users, Gavel, BookOpen, FilePlus } from 'lucide-react';
+import { Landmark, Home, Bot, FileText, Users, Gavel, BookOpen, FilePlus, LayoutDashboard } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -20,6 +20,7 @@ const navItems = [
   { href: '/legal-actions', label: 'Legal Actions', icon: Gavel },
   { href: '/knowledge-base', label: 'Knowledge Base', icon: BookOpen },
   { href: '/file-case', label: 'File a Case', icon: FilePlus },
+  { href: '/landing', label: 'Landing Page', icon: LayoutDashboard },
 ];
 
 export function SidebarNav() {
