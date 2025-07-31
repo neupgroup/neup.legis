@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useActionState, useEffect, useState, use } from 'react';
+import { useActionState, useEffect, useState, use, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ChevronLeft, Loader2, Wand2 } from 'lucide-react';
+import { ChevronLeft, Loader2, Wand2, FileText, CheckCircle } from 'lucide-react';
 import { doc, getDoc } from "firebase/firestore";
 import { db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -36,6 +36,7 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
     const { toast } = useToast();
     const [template, setTemplate] = useState<Template | null>(null);
     const [loading, setLoading] = useState(true);
+    const formRef = useRef<HTMLFormElement>(null);
 
     const [state, formAction] = useActionState(handleGenerateDocument.bind(null, id), {});
 
@@ -46,6 +47,13 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
                 title: state.error,
                 description: state.message,
             });
+        }
+        if(state?.result?.documentId) {
+            toast({
+                title: "Success!",
+                description: state.message
+            });
+            formRef.current?.reset();
         }
     }, [state, toast]);
 
@@ -106,7 +114,7 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
                     <CardDescription>Fill in the details below to generate a new document using the "{template.title}" template.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <form action={formAction} className="space-y-6">
+                    <form ref={formRef} action={formAction} className="space-y-6">
                         <div className="space-y-2">
                             <Label htmlFor="caseDocument">Upload Supporting Document</Label>
                             <Input id="caseDocument" name="caseDocument" type="file" required />
@@ -125,6 +133,25 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
                     </form>
                 </CardContent>
             </Card>
+
+            {state?.result?.documentId && (
+                <Card className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
+                    <CardHeader className="flex-row gap-4 items-center">
+                        <CheckCircle className="w-8 h-8 text-green-600"/>
+                        <div>
+                            <CardTitle className="text-green-800 dark:text-green-300">Document Generated Successfully</CardTitle>
+                            <CardDescription className="text-green-700 dark:text-green-400">Your document is ready to be viewed and downloaded.</CardDescription>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <Button asChild className="w-full">
+                           <Link href={`/document-generator/document/${state.result.documentId}`} target="_blank">
+                             <FileText className="mr-2 h-4 w-4" /> View Document
+                           </Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            )}
         </div>
     );
 }

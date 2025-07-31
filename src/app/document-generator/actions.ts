@@ -5,7 +5,6 @@ import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/ge
 import { fileToDataUrl } from '@/lib/utils';
 import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { redirect } from 'next/navigation';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 
 export type GenerateDocumentState = {
@@ -95,8 +94,11 @@ export async function handleGenerateDocument(
       formData: fields,
     });
     
-    // Redirect to the new document page
-    redirect(`/document-generator/document/${newDocRef.id}?success=true`);
+    // Return the new document ID
+    return {
+        result: { documentId: newDocRef.id },
+        message: "Document generated successfully!"
+    }
 
   } catch(e: any) {
      return {
