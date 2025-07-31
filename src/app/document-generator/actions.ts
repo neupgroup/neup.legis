@@ -2,7 +2,7 @@
 'use server';
 
 import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/generate-legal-document';
-import { fileToDataUrl } from '@/lib/utils';
+import { logError } from '@/lib/utils';
 import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { PDFDocument, rgb, StandardFonts, PDFFont } from 'pdf-lib';
@@ -47,7 +47,8 @@ export async function handleGenerateDocument(
       } else {
           return { error: 'Invalid form data.', message: 'Selected template not found.' };
       }
-  } catch (e) {
+  } catch (e: any) {
+      await logError(e, { source: 'handleGenerateDocument.getTemplate' });
       return { error: 'Database error.', message: 'Could not retrieve template details.' };
   }
 
@@ -79,6 +80,7 @@ export async function handleGenerateDocument(
       finalHtmlContent = result.completedDocument;
 
     } catch (e: any) {
+      await logError(e, { source: 'handleGenerateDocument.ai' });
       return {
         error: 'Failed to generate AI content.',
         message: e.message || 'An unknown error occurred during AI processing.',
@@ -107,6 +109,7 @@ export async function handleGenerateDocument(
     }
 
   } catch(e: any) {
+     await logError(e, { source: 'handleGenerateDocument.save' });
      return {
       error: 'Failed to save document.',
       message: e.message || 'Could not save the generated document to the database.',
@@ -270,6 +273,7 @@ export async function downloadPdf(htmlContent: string) {
         return Buffer.from(pdfBytes).toString('base64');
     } catch (e: any) {
         console.error("PDF generation failed:", e);
+        await logError(e, { source: 'downloadPdf' });
         throw new Error("Failed to generate PDF.");
     }
 }

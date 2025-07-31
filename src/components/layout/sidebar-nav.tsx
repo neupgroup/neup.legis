@@ -8,7 +8,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
-import { Landmark, Home, Bot, FileText, Users, Gavel, BookOpen, FilePlus, LayoutDashboard, Settings } from 'lucide-react';
+import { Landmark, Home, Bot, FileText, Users, Gavel, BookOpen, FilePlus, LayoutDashboard, Settings, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -24,6 +24,7 @@ const navItems = [
 
 const secondaryNavItems = [
     { href: '/manage/document', label: 'Manage Documents', icon: Settings },
+    { href: '/manage/errors', label: 'Error Logs', icon: ShieldAlert },
     { href: '/landing', label: 'Landing Page', icon: LayoutDashboard },
 ]
 
