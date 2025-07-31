@@ -36,14 +36,17 @@ const prompt = ai.definePrompt({
   name: 'generateLegalDocumentPrompt',
   input: {schema: GenerateLegalDocumentInputSchema},
   output: {schema: GenerateLegalDocumentOutputSchema},
-  prompt: `You are an expert legal assistant specializing in drafting legal documents. Based on the provided case document, generate a draft of the specified legal document type, considering the relevant jurisdiction and any additional instructions. Return only the text of the document.
+  prompt: `You are an expert legal assistant specializing in drafting legal documents. Based on the provided case document, generate a draft for a "{{documentType}}".
+
+The document must be compliant with the laws of "{{jurisdiction}}".
+
+Please incorporate the following instructions: "{{additionalInstructions}}".
+
+Use the content of the case document provided to fill in the details.
 
 Case Document: {{media url=caseDocumentDataUri}}
-Document Type: {{{documentType}}}
-Jurisdiction: {{{jurisdiction}}}
-Additional Instructions: {{{additionalInstructions}}}
 
-Draft Legal Document:`,
+Return only the full, complete text of the final document draft.`,
 });
 
 const generateLegalDocumentFlow = ai.defineFlow(

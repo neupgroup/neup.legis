@@ -11,6 +11,7 @@ const generateDocumentSchema = z.object({
   caseDocument: z.any(),
 });
 
+
 export type GenerateDocumentState = {
   result?: GenerateLegalDocumentOutput;
   error?: string;
@@ -29,12 +30,13 @@ export async function handleGenerateDocument(
     caseDocument: formData.get('caseDocument'),
   });
 
+  const fields: Record<string, string> = {
+    documentType: formData.get('documentType')?.toString() ?? '',
+    jurisdiction: formData.get('jurisdiction')?.toString() ?? '',
+    additionalInstructions: formData.get('additionalInstructions')?.toString() ?? '',
+  };
+
   if (!validatedFields.success) {
-    const fields: Record<string, string> = {
-        documentType: formData.get('documentType')?.toString() ?? '',
-        jurisdiction: formData.get('jurisdiction')?.toString() ?? '',
-        additionalInstructions: formData.get('additionalInstructions')?.toString() ?? '',
-    };
     return {
       error: 'Invalid form data.',
       fields,
@@ -46,14 +48,10 @@ export async function handleGenerateDocument(
   
   const { caseDocument, ...rest } = validatedFields.data;
 
-  if (!caseDocument || caseDocument.size === 0) {
+  if (!caseDocument || !(caseDocument instanceof File) || caseDocument.size === 0) {
      return {
       error: 'Invalid form data.',
-      fields: {
-        documentType: formData.get('documentType')?.toString() ?? '',
-        jurisdiction: formData.get('jurisdiction')?.toString() ?? '',
-        additionalInstructions: formData.get('additionalInstructions')?.toString() ?? '',
-      },
+      fields,
       message: 'A case document is required.',
     };
   }
@@ -74,7 +72,7 @@ export async function handleGenerateDocument(
     return {
       error: 'Failed to generate document.',
       message: e.message || 'An unknown error occurred.',
-      fields: validatedFields.data as any,
+      fields,
     };
   }
 }
