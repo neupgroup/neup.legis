@@ -3,12 +3,13 @@
 
 import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/generate-legal-document';
 import { fileToDataUrl } from '@/lib/utils';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { redirect } from 'next/navigation';
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 
 export type GenerateDocumentState = {
-  result?: { htmlContent: string };
+  result?: { documentId: string };
   error?: string;
   fields?: Record<string, string>;
   message?: string;
@@ -30,12 +31,13 @@ export async function handleGenerateDocument(
     additionalInstructions: additionalInstructions?.toString() ?? '',
   };
   
-  let documentTitle = '';
+  let templateData: { title: string, format: string };
   try {
       const docRef = doc(db, "templates", templateId);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
-          documentTitle = docSnap.data().title;
+          const data = docSnap.data();
+          templateData = { title: data.title, format: data.format };
       } else {
           return { error: 'Invalid form data.', message: 'Selected template not found.' };
       }
@@ -60,22 +62,19 @@ export async function handleGenerateDocument(
     };
   }
 
-
+  let generatedHtml = '';
   try {
     const caseDocumentDataUri = await fileToDataUrl(caseDocument);
 
     const input: GenerateLegalDocumentInput = {
-      documentType: documentTitle,
+      documentType: templateData.title,
       jurisdiction: jurisdiction.toString(),
       additionalInstructions: additionalInstructions?.toString(),
       caseDocumentDataUri,
     };
 
     const result = await generateLegalDocument(input);
-    
-    // For now, we don't have a place to display the single generated document.
-    // Let's redirect back to the list of templates for now.
-    // In a real app, you might redirect to a page showing the generated doc.
+    generatedHtml = result.legalDocumentDraft;
     
   } catch (e: any) {
     return {
@@ -85,6 +84,56 @@ export async function handleGenerateDocument(
     };
   }
 
-  // On success, redirect to the template detail page.
-  redirect(`/document-generator/${templateId}?success=true`);
+  try {
+    // Save to Firestore
+    const newDocRef = await addDoc(collection(db, "documents"), {
+      templateId,
+      title: `${templateData.title} - ${new Date().toISOString()}`,
+      htmlContent: generatedHtml,
+      status: 'draft',
+      createdAt: serverTimestamp(),
+      formData: fields,
+    });
+    
+    // Redirect to the new document page
+    redirect(`/document-generator/document/${newDocRef.id}?success=true`);
+
+  } catch(e: any) {
+     return {
+      error: 'Failed to save document.',
+      message: e.message || 'Could not save the generated document to the database.',
+      fields,
+    };
+  }
+}
+
+export async function downloadPdf(htmlContent: string) {
+    try {
+        const pdfDoc = await PDFDocument.create();
+        const page = pdfDoc.addPage();
+
+        // This is a simplified conversion. `pdf-lib` does not directly support HTML.
+        // We will just write the raw text content. A real app would need a more robust converter.
+        const { width, height } = page.getSize();
+        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        
+        // Basic stripping of HTML tags for PDF content
+        const textContent = htmlContent.replace(/<[^>]*>/g, '\\n');
+        
+        page.drawText(textContent, {
+            x: 50,
+            y: height - 4 * 50,
+            font,
+            size: 12,
+            color: rgb(0, 0, 0),
+            maxWidth: width - 100,
+            lineHeight: 24,
+        });
+
+        const pdfBytes = await pdfDoc.save();
+        return Buffer.from(pdfBytes).toString('base64');
+    } catch (e: any) {
+        console.error("PDF generation failed:", e);
+        throw new Error("Failed to generate PDF.");
+    }
 }

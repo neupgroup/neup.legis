@@ -1,0 +1,115 @@
+
+"use client";
+
+import { use, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChevronLeft, Download, Loader2 } from 'lucide-react';
+import { doc, getDoc } from "firebase/firestore";
+import { db } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { downloadPdf } from '../../actions';
+
+interface GeneratedDocument {
+    id: string;
+    title: string;
+    htmlContent: string;
+    templateId: string;
+}
+
+export default function ViewDocumentPage(props: { params: Promise<{ id: string }> }) {
+    const { id } = use(props.params);
+    const { toast } = useToast();
+    const [document, setDocument] = useState<GeneratedDocument | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [downloading, setDownloading] = useState(false);
+
+    useEffect(() => {
+        const fetchDocument = async () => {
+            if (id) {
+                setLoading(true);
+                const docRef = doc(db, "documents", id);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    setDocument({ id: docSnap.id, ...docSnap.data() } as GeneratedDocument);
+                } else {
+                    toast({ variant: "destructive", title: "Error", description: "Document not found." });
+                }
+                setLoading(false);
+            }
+        };
+        fetchDocument();
+    }, [id, toast]);
+
+    const handleDownload = async () => {
+        if (!document?.htmlContent) return;
+        setDownloading(true);
+        try {
+            const base64Pdf = await downloadPdf(document.htmlContent);
+            const link = document.createElement("a");
+            link.href = `data:application/pdf;base64,${base64Pdf}`;
+            link.download = `${document.title.replace(/ /g, '_')}.pdf`;
+            link.click();
+        } catch (error: any) {
+            toast({ variant: "destructive", title: "Download Failed", description: error.message });
+        } finally {
+            setDownloading(false);
+        }
+    }
+
+    if (loading) {
+        return (
+            <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
+                <Skeleton className="h-8 w-48" />
+                <Card>
+                    <CardHeader className="flex-row justify-between items-center">
+                        <div className="space-y-2">
+                            <Skeleton className="h-8 w-64" />
+                            <Skeleton className="h-4 w-48" />
+                        </div>
+                        <Skeleton className="h-10 w-32" />
+                    </CardHeader>
+                    <CardContent>
+                        <Skeleton className="h-[600px] w-full" />
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
+
+    if (!document) {
+        return <div className="p-6 text-center">Document not found.</div>;
+    }
+
+    return (
+        <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
+            <Button variant="outline" size="sm" asChild>
+                <Link href={`/document-generator/${document.templateId}`}>
+                    <ChevronLeft className="mr-2 h-4 w-4" />
+                    Back to Template
+                </Link>
+            </Button>
+            <Card>
+                <CardHeader className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                    <div>
+                        <CardTitle>{document.title}</CardTitle>
+                        <CardDescription>Generated Document</CardDescription>
+                    </div>
+                    <Button onClick={handleDownload} disabled={downloading}>
+                        {downloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                        Download as PDF
+                    </Button>
+                </CardHeader>
+                <CardContent>
+                    <div 
+                        className="prose dark:prose-invert max-w-none p-6 border rounded-lg bg-background"
+                        dangerouslySetInnerHTML={{ __html: document.htmlContent }}
+                    />
+                </CardContent>
+            </Card>
+        </div>
+    );
+}

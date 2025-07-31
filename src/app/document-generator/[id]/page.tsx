@@ -6,16 +6,27 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChevronLeft, FilePlus, FileText } from 'lucide-react';
-import { doc, getDoc } from "firebase/firestore";
+import { ChevronLeft, FilePlus, FileText, ChevronRight } from 'lucide-react';
+import { doc, getDoc, collection, query, where, onSnapshot } from "firebase/firestore";
 import { db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
+
 
 interface Template {
   id: string;
   title: string;
   description: string;
+}
+
+interface GeneratedDocument {
+    id: string;
+    title: string;
+    createdAt: { seconds: number; nanoseconds: number; };
+    status: 'draft' | 'completed';
 }
 
 export default function TemplateDetailPage(props: { params: Promise<{ id: string }> }) {
@@ -24,33 +35,43 @@ export default function TemplateDetailPage(props: { params: Promise<{ id: string
     const searchParams = useSearchParams()
     
     const [template, setTemplate] = useState<Template | null>(null);
+    const [documents, setDocuments] = useState<GeneratedDocument[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         if (searchParams.get('success')) {
             toast({
                 title: "Document Generated",
-                description: "Your document request has been processed.",
+                description: "Your new document has been created successfully.",
             });
         }
     }, [searchParams, toast]);
 
     useEffect(() => {
-        const fetchTemplate = async () => {
-            if (id) {
-                setLoading(true);
-                const docRef = doc(db, "templates", id);
-                const docSnap = await getDoc(docRef);
+        if (!id) return;
 
-                if (docSnap.exists()) {
-                    setTemplate({ id: docSnap.id, ...docSnap.data() } as Template);
-                } else {
-                    toast({ variant: "destructive", title: "Error", description: "Template not found." });
-                }
-                setLoading(false);
+        setLoading(true);
+        const fetchTemplate = async () => {
+            const docRef = doc(db, "templates", id);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                setTemplate({ id: docSnap.id, ...docSnap.data() } as Template);
+            } else {
+                toast({ variant: "destructive", title: "Error", description: "Template not found." });
             }
+            setLoading(false);
         };
         fetchTemplate();
+        
+        const q = query(collection(db, "documents"), where("templateId", "==", id));
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+            const docsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as GeneratedDocument));
+            setDocuments(docsData);
+        });
+
+        return () => unsubscribe();
+
     }, [id, toast]);
 
     if (loading) {
@@ -110,10 +131,39 @@ export default function TemplateDetailPage(props: { params: Promise<{ id: string
                     <CardDescription>Documents created using the "{template.title}" template.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                   <div className="text-center p-12 text-muted-foreground border-2 border-dashed rounded-lg">
+                   {documents.length > 0 ? (
+                       <Table>
+                           <TableHeader>
+                               <TableRow>
+                                   <TableHead>Title</TableHead>
+                                   <TableHead>Created At</TableHead>
+                                   <TableHead>Status</TableHead>
+                                   <TableHead className="text-right">Action</TableHead>
+                               </TableRow>
+                           </TableHeader>
+                           <TableBody>
+                               {documents.map((doc) => (
+                                   <TableRow key={doc.id}>
+                                       <TableCell className="font-medium">{doc.title || 'Untitled Document'}</TableCell>
+                                       <TableCell>{doc.createdAt ? format(new Date(doc.createdAt.seconds * 1000), 'PPP') : 'N/A'}</TableCell>
+                                       <TableCell><Badge variant="secondary">{doc.status}</Badge></TableCell>
+                                       <TableCell className="text-right">
+                                            <Button asChild variant="outline" size="sm">
+                                                <Link href={`/document-generator/document/${doc.id}`}>
+                                                    View Document <ChevronRight className="h-4 w-4 ml-2"/>
+                                                </Link>
+                                            </Button>
+                                       </TableCell>
+                                   </TableRow>
+                               ))}
+                           </TableBody>
+                       </Table>
+                   ) : (
+                    <div className="text-center p-12 text-muted-foreground border-2 border-dashed rounded-lg">
                         <FileText className="h-12 w-12 mx-auto" />
                         <p className="mt-4">No documents have been generated from this template yet.</p>
-                   </div>
+                    </div>
+                   )}
                 </CardContent>
             </Card>
 
