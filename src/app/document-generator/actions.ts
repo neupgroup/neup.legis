@@ -120,6 +120,7 @@ export async function handleGenerateDocument(
 
 // A simple utility to decode HTML entities
 function decodeHtmlEntities(text: string) {
+    if (!text) return '';
     return text.replace(/&nbsp;/g, ' ')
                .replace(/&amp;/g, '&')
                .replace(/&lt;/g, '<')
@@ -160,7 +161,7 @@ async function drawHtmlAsText(htmlContent: string) {
         y -= amount;
     };
     
-    const getCurrentFont = () => {
+    const getCurrentFont = (): PDFFont => {
         if (isBold && isItalic) return helveticaBoldItalic;
         if (isBold) return helveticaBold;
         if (isItalic) return helveticaItalic;
@@ -168,10 +169,10 @@ async function drawHtmlAsText(htmlContent: string) {
     };
 
     const simplifiedHtml = htmlContent
-        .replace(/<li>/gi, 'MAGIC_BULLET_POINT') // Replace li with a marker
-        .replace(/<\/p>|<\/h[1-3]>|<\/li>|<\/ol>|<\/ul>/gi, '\n')
-        .replace(/<br\s*\/?>/gi, '\n');
-
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/p>|<\/h[1-3]>|<\/ol>|<\/ul>/gi, '\n')
+        .replace(/<li>/gi, 'MAGIC_BULLET_POINT');
+        
     const elements = simplifiedHtml.split(/(<[^>]+>)/g);
 
     for (const element of elements) {
@@ -183,46 +184,42 @@ async function drawHtmlAsText(htmlContent: string) {
             else if (element.match(/<u>/i)) isUnderline = true;
             else if (element.match(/<\/u>/i)) isUnderline = false;
             else if (element.match(/<ol>/i)) { isOl = true; olCounter = 1; }
+            else if (element.match(/<\/ol>/i)) { isOl = false; }
             else if (element.match(/<ul>/i)) { isOl = false; }
             continue;
         }
         
         let text = decodeHtmlEntities(element);
-        if (!text.trim()) continue;
+        if (!text.trim()) {
+            if (text.includes('\n')) moveDown(15 * 0.5);
+            continue;
+        }
 
         const isListItem = text.startsWith('MAGIC_BULLET_POINT');
         if (isListItem) {
-            text = text.substring('MAGIC_BULLET_POINT'.length);
+            text = text.substring('MAGIC_BULLET_POINT'.length).trim();
         }
 
         const indent = isListItem ? 20 : 0;
         let currentX = margin + indent;
-
         let fontSize = 12;
         let lineHeight = 15;
-
-        // Naive heading check based on previous tags (not robust)
-        if (isBold) { // Approximation for headings
-           // fontSize = 16;
-           // lineHeight = 20;
-        }
         
         checkNewPage(lineHeight);
         
         if (isListItem) {
             const bullet = isOl ? `${olCounter++}. ` : '• ';
-            page.drawText(bullet, { x: margin, y, font: helvetica, size: 12, color: rgb(0, 0, 0) });
+            page.drawText(bullet, { x: margin, y, font: helvetica, size: fontSize, color: rgb(0, 0, 0) });
         }
         
         let words = text.split(' ');
         let line = '';
+        const font = getCurrentFont();
 
         for (const word of words) {
-            const font = getCurrentFont();
             const currentWidth = font.widthOfTextAtSize(line + ' ' + word, fontSize);
 
             if (currentWidth > maxWidth - indent) {
-                // Draw current line
                 page.drawText(line, { x: currentX, y, font, size: fontSize, color: rgb(0,0,0) });
                 if (isUnderline) {
                     const lineWidth = font.widthOfTextAtSize(line, fontSize);
@@ -242,9 +239,7 @@ async function drawHtmlAsText(htmlContent: string) {
             }
         }
         
-        // Draw remaining line
         if (line) {
-            const font = getCurrentFont();
             page.drawText(line, { x: currentX, y, font, size: fontSize, color: rgb(0,0,0) });
              if (isUnderline) {
                 const lineWidth = font.widthOfTextAtSize(line, fontSize);
@@ -277,3 +272,5 @@ export async function downloadPdf(htmlContent: string) {
         throw new Error("Failed to generate PDF.");
     }
 }
+
+    
