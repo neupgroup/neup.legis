@@ -3,7 +3,7 @@
 import { useFormStatus } from 'react-dom';
 import { useActionState } from 'react';
 import { handleGenerateDocument, type GenerateDocumentState } from './actions';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -164,7 +164,7 @@ export default function DocumentGeneratorPage() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="documentType">Document Type</Label>
-                      <Select name="documentType" required onValuechange={setDocumentType} value={documentType}>
+                      <Select name="documentType" required onValueChange={setDocumentType} value={documentType}>
                         <SelectTrigger id="documentType">
                           <SelectValue placeholder="Select document type" />
                         </SelectTrigger>
