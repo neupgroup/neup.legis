@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -11,17 +10,35 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChevronLeft, FilePlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-
+import { addDoc, collection } from "firebase/firestore";
+import { db } from '@/lib/firebase';
 
 export default function NewDocumentPage() {
     const { toast } = useToast();
     const router = useRouter();
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        // In a real app, you would submit this data to your backend.
-        toast({ title: "Success", description: "New template created successfully." });
-        router.push('/manage/document');
+        const formData = new FormData(event.currentTarget);
+        const data = Object.fromEntries(formData.entries());
+
+        const newTemplate = {
+            title: data.title,
+            language: data.language,
+            description: data.description,
+            notes: data.notes,
+            aiRequired: data.aiRequired === 'on',
+            format: '<h1>New Document Template</h1><p>Start writing your document here...</p><p>{{ai.intervene}}</p>',
+        };
+
+        try {
+            const docRef = await addDoc(collection(db, "templates"), newTemplate);
+            toast({ title: "Success", description: "New template created successfully." });
+            router.push(`/manage/document/${docRef.id}`);
+        } catch (error) {
+            console.error("Error adding document: ", error);
+            toast({ variant: "destructive", title: "Error", description: "Failed to create new template." });
+        }
     }
     
     return (
@@ -78,34 +95,6 @@ export default function NewDocumentPage() {
                         <span className="font-normal text-muted-foreground">Does generating this document require processing by the AI?</span>
                     </Label>
                 </div>
-                
-                <Card className="col-span-1 md:col-span-2">
-                    <CardHeader>
-                        <CardTitle className="text-base">Styling</CardTitle>
-                        <CardDescription className="text-sm">Default look and feel for the generated document.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div className="space-y-2">
-                            <Label htmlFor="font">Font Family</Label>
-                            <Select name="font" defaultValue="Helvetica">
-                                <SelectTrigger><SelectValue/></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Helvetica">Helvetica</SelectItem>
-                                    <SelectItem value="TimesRoman">Times New Roman</SelectItem>
-                                    <SelectItem value="Courier">Courier</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="fontSize">Font Size</Label>
-                            <Input id="fontSize" name="fontSize" type="number" defaultValue={12} />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="fontColor">Font Color</Label>
-                            <Input id="fontColor" name="fontColor" type="color" defaultValue="#000000" className="h-10 p-1" />
-                        </div>
-                    </CardContent>
-                </Card>
             </form>
         </div>
     );

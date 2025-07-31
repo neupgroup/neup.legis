@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Save, Copy, ChevronLeft } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useToast } from '@/hooks/use-toast';
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from '@/lib/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
 
-// Dynamically import the editor to avoid SSR issues.
+
 const Editor = dynamic(() => import('react-simple-wysiwyg').then(mod => mod.default), { ssr: false });
 
 const placeholderTags = [
@@ -22,8 +25,30 @@ const placeholderTags = [
 export default function TemplateEditorPage({ params }: { params: { id: string }}) {
     const { toast } = useToast();
     const { id } = params;
-    const [html, setHtml] = useState('<h1>New Document Template</h1><p>Start writing your document here...</p><p>{{ai.intervene}}</p>');
-    const [templateName, setTemplateName] = useState("My New Template");
+    const [html, setHtml] = useState('');
+    const [templateName, setTemplateName] = useState("");
+    const [loading, setLoading] = useState(true);
+
+     useEffect(() => {
+        if (id) {
+            const fetchTemplate = async () => {
+                setLoading(true);
+                const docRef = doc(db, "templates", id);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    setHtml(data.format || '<h1>New Document Template</h1><p>Start writing your document here...</p><p>{{ai.intervene}}</p>');
+                    setTemplateName(data.title || "Untitled Template");
+                } else {
+                    toast({ variant: "destructive", title: "Error", description: "Template not found." });
+                }
+                setLoading(false);
+            };
+            fetchTemplate();
+        }
+    }, [id, toast]);
+
 
     function onChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
         setHtml(e.target.value);
@@ -37,13 +62,58 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
         });
     }
 
-    const handleSave = () => {
-        // In a real app, you would save the `html` and `templateName` to your database.
-        console.log({ templateId: id, name: templateName, format: html });
-        toast({
-            title: "Template Saved",
-            description: `The format for "${templateName}" has been updated.`
-        })
+    const handleSave = async () => {
+        try {
+            const docRef = doc(db, "templates", id);
+            await setDoc(docRef, { format: html }, { merge: true });
+            toast({
+                title: "Template Saved",
+                description: `The format for "${templateName}" has been updated.`
+            });
+        } catch (error) {
+            toast({ variant: "destructive", title: "Error", description: "Failed to save template format." });
+        }
+    }
+
+    if (loading) {
+        return (
+             <div className="p-4 md:p-6 space-y-6">
+                 <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                     <div>
+                         <Skeleton className="h-8 w-32" />
+                         <Skeleton className="h-8 w-48 mt-2" />
+                         <Skeleton className="h-4 w-64 mt-2" />
+                     </div>
+                     <Skeleton className="h-10 w-32" />
+                 </header>
+                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                     <div className="lg:col-span-2">
+                        <Card>
+                            <CardHeader>
+                               <Skeleton className="h-6 w-40" />
+                               <Skeleton className="h-4 w-full mt-2" />
+                            </CardHeader>
+                            <CardContent>
+                                <Skeleton className="w-full h-[600px]"/>
+                            </CardContent>
+                        </Card>
+                     </div>
+                     <div>
+                        <Card>
+                             <CardHeader>
+                                <Skeleton className="h-6 w-32" />
+                                <Skeleton className="h-4 w-48 mt-2" />
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                {[...Array(5)].map((_, i) => (
+                                    <Skeleton key={i} className="h-16 w-full" />
+                                ))}
+                            </CardContent>
+                        </Card>
+                     </div>
+                 </div>
+            </div>
+        )
     }
 
     return (
@@ -86,7 +156,7 @@ export default function TemplateEditorPage({ params }: { params: { id: string }}
                         <CardHeader>
                             <CardTitle>Placeholders</CardTitle>
                             <CardDescription>Click to copy and then paste these into the editor.</CardDescription>
-                        </CardHeader>
+                        </Header>
                         <CardContent className="space-y-2">
                            {placeholderTags.map(item => (
                                <div key={item.tag} className="flex items-center justify-between p-2 border rounded-md bg-muted/50">

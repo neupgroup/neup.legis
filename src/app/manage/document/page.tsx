@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,35 +18,37 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { collection, getDocs, deleteDoc, doc, onSnapshot } from "firebase/firestore";
+import { db } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
 
-
-const initialTemplates = [
-  {
-    id: "nda",
-    title: "Non-Disclosure Agreement",
-    language: "English",
-    aiRequired: true,
-  },
-  {
-    id: "employment_contract",
-    title: "Employment Contract",
-    language: "English",
-    aiRequired: true,
-  },
-  {
-    id: "simple_will",
-    title: "Simple Will",
-    language: "English",
-    aiRequired: false,
-  }
-];
+interface Template {
+  id: string;
+  title: string;
+  language: string;
+  aiRequired: boolean;
+}
 
 export default function ManageDocumentsPage() {
-  const [templates, setTemplates] = useState(initialTemplates);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const { toast } = useToast();
 
-  const handleDelete = (id: string) => {
-      // Mock delete
-      setTemplates(templates.filter(t => t.id !== id));
+  useEffect(() => {
+    const unsubscribe = onSnapshot(collection(db, "templates"), (snapshot) => {
+        const templatesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Template));
+        setTemplates(templatesData);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const handleDelete = async (id: string) => {
+      try {
+        await deleteDoc(doc(db, "templates", id));
+        toast({ title: "Success", description: "Template deleted successfully." });
+      } catch (error) {
+        toast({ variant: "destructive", title: "Error", description: "Failed to delete template." });
+      }
   }
 
   return (

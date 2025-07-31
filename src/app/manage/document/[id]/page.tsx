@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,26 +11,97 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChevronLeft, Save, FileSignature, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from '@/lib/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
 
-// Mock data, in a real app you'd fetch this.
-const initialTemplate = {
-    id: "nda",
-    title: "Non-Disclosure Agreement",
-    language: "English",
-    aiRequired: true,
-    description: "A standard NDA to protect confidential information.",
-    notes: "Requires review by legal team if modified.",
-};
+interface Template {
+    id: string;
+    title: string;
+    language: string;
+    aiRequired: boolean;
+    description: string;
+    notes: string;
+}
 
 export default function EditDocumentPage({ params }: { params: { id: string }}) {
     const { toast } = useToast();
-    const [template, setTemplate] = useState(initialTemplate);
     const { id } = params;
+    const [template, setTemplate] = useState<Template | null>(null);
+    const [loading, setLoading] = useState(true);
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    useEffect(() => {
+        if (id) {
+            const fetchTemplate = async () => {
+                setLoading(true);
+                const docRef = doc(db, "templates", id);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    setTemplate({ id: docSnap.id, ...docSnap.data() } as Template);
+                } else {
+                    toast({ variant: "destructive", title: "Error", description: "Template not found." });
+                }
+                setLoading(false);
+            };
+            fetchTemplate();
+        }
+    }, [id, toast]);
+
+    const handleSwitchChange = (checked: boolean) => {
+        if (template) {
+            setTemplate({ ...template, aiRequired: checked });
+        }
+    }
+
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        // In a real app, you would submit this data to your backend.
-        toast({ title: "Success", description: "Template details saved successfully." });
+        if (!template) return;
+
+        const formData = new FormData(event.currentTarget);
+        const data = {
+            title: formData.get('title') as string,
+            language: formData.get('language') as string,
+            description: formData.get('description') as string,
+            notes: formData.get('notes') as string,
+            aiRequired: template.aiRequired,
+        };
+
+        try {
+            await setDoc(doc(db, "templates", id), data, { merge: true });
+            toast({ title: "Success", description: "Template details saved successfully." });
+        } catch (error) {
+            toast({ variant: "destructive", title: "Error", description: "Failed to save template." });
+        }
+    }
+
+    if (loading) {
+        return (
+             <div className="p-4 md:p-6 space-y-6">
+                 <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                     <div>
+                         <Skeleton className="h-8 w-32" />
+                         <Skeleton className="h-8 w-48 mt-2" />
+                         <Skeleton className="h-4 w-64 mt-2" />
+                     </div>
+                     <Skeleton className="h-10 w-32" />
+                 </header>
+                 <div className="grid max-w-4xl grid-cols-1 gap-6 p-1 md:grid-cols-2">
+                     <div className="space-y-2">
+                        <Skeleton className="h-4 w-20" />
+                        <Skeleton className="h-10 w-full" />
+                     </div>
+                     <div className="space-y-2">
+                        <Skeleton className="h-4 w-20" />
+                        <Skeleton className="h-10 w-full" />
+                     </div>
+                      <div className="col-span-1 space-y-2 md:col-span-2">
+                        <Skeleton className="h-4 w-20" />
+                        <Skeleton className="h-20 w-full" />
+                     </div>
+                 </div>
+            </div>
+        )
     }
     
     return (
@@ -44,7 +115,7 @@ export default function EditDocumentPage({ params }: { params: { id: string }}) 
                         </Link>
                     </Button>
                     <h1 className="text-3xl font-bold font-headline mt-2">Edit Template</h1>
-                    <p className="text-muted-foreground">Editing template: <span className="font-semibold text-foreground">{template.title}</span></p>
+                    <p className="text-muted-foreground">Editing template: <span className="font-semibold text-foreground">{template?.title}</span></p>
                 </div>
                  <Button form="edit-template-form" type="submit">
                     <Save className="mr-2 h-4 w-4" />
@@ -81,7 +152,12 @@ export default function EditDocumentPage({ params }: { params: { id: string }}) 
                 </div>
 
                 <div className="col-span-1 flex items-center space-x-2 rounded-md border p-4 md:col-span-2">
-                    <Switch id="aiRequired" name="aiRequired" defaultChecked={template?.aiRequired ?? true} />
+                    <Switch 
+                        id="aiRequired" 
+                        name="aiRequired" 
+                        checked={template?.aiRequired} 
+                        onCheckedChange={handleSwitchChange}
+                    />
                     <Label htmlFor="aiRequired" className="flex flex-col gap-1">
                         <span>AI Intervention Required</span>
                         <span className="font-normal text-muted-foreground">Does generating this document require processing by the AI?</span>
