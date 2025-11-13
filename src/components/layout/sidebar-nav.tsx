@@ -8,7 +8,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from '@/components/ui/sidebar';
-import { Landmark, Home, Bot, FileText, Users, Gavel, BookOpen, FilePlus, LayoutDashboard, Settings, ShieldAlert } from 'lucide-react';
+import { Landmark, Home, Bot, FileText, Users, Gavel, BookOpen, FilePlus, LayoutDashboard, Settings, ShieldAlert, FolderKanban } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -20,6 +20,7 @@ const navItems = [
   { href: '/legal-actions', label: 'Legal Actions', icon: Gavel },
   { href: '/knowledge-base', label: 'Knowledge Base', icon: BookOpen },
   { href: '/file-case', label: 'File a Case', icon: FilePlus },
+  { href: '/drive', label: 'Drive', icon: FolderKanban },
 ];
 
 const secondaryNavItems = [
@@ -49,7 +50,7 @@ export function SidebarNav() {
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === item.href}
+                isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
                 tooltip={item.label}
               >
                 <Link href={item.href}>
