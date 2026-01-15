@@ -9,7 +9,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { Home, Bot, FileText, Users, BookOpen, FilePlus, ShieldAlert, FolderKanban, Calendar } from 'lucide-react';
+import { Home, Bot, FileText, Users, BookOpen, FilePlus, ShieldAlert, FolderKanban, Calendar, ShoppingBag, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -21,6 +21,11 @@ const topNavItems = [
   { href: '/knowledge', label: 'Knowledge Base', icon: BookOpen },
   { href: '/drive', label: 'Drive', icon: FolderKanban },
   { href: '/assist', label: 'Assist', icon: Bot },
+];
+
+const marketplaceNavItems = [
+  { href: '/marketplace/documents', label: 'Documents', icon: FileText },
+  { href: '/marketplace/lawyers', label: 'Lawyers', icon: Briefcase },
 ];
 
 const rootNavItems = [
@@ -45,6 +50,29 @@ export function SidebarNav() {
                 <SidebarMenuButton
                   asChild
                   isActive={item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)}
+                  tooltip={item.label}
+                  size="lg"
+                >
+                  <Link href={item.href}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+
+      <SidebarGroup>
+        <SidebarGroupLabel>Marketplace</SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            {marketplaceNavItems.map((item) => (
+              <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname.startsWith(item.href)}
                   tooltip={item.label}
                   size="lg"
                 >
