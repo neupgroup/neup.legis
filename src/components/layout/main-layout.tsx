@@ -34,7 +34,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
 
           {/* Action Button */}
           <div className="flex items-center gap-4">
-            <Button size="sm">Create New</Button>
+
             <Avatar className="h-8 w-8">
               <AvatarImage src="https://placehold.co/40x40.png" alt="User" />
               <AvatarFallback>U</AvatarFallback>
