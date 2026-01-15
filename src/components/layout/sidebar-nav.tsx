@@ -24,9 +24,9 @@ const navItems = [
 ];
 
 const secondaryNavItems = [
-    { href: '/manage/document', label: 'Manage Documents', icon: Settings },
-    { href: '/manage/errors', label: 'Error Logs', icon: ShieldAlert },
-    { href: '/landing', label: 'Landing Page', icon: LayoutDashboard },
+  { href: '/manage/document', label: 'Manage Documents', icon: Settings },
+  { href: '/manage/errors', label: 'Error Logs', icon: ShieldAlert },
+  { href: '/landing', label: 'Landing Page', icon: LayoutDashboard },
 ]
 
 export function SidebarNav() {
@@ -34,16 +34,7 @@ export function SidebarNav() {
 
   return (
     <>
-      <SidebarHeader>
-        <div className="flex items-center gap-2">
-          <Landmark className="w-8 h-8 text-primary" />
-          <div className="flex flex-col">
-            <h2 className="text-lg font-semibold font-headline text-sidebar-foreground">NeupLegis</h2>
-            <p className="text-xs text-sidebar-foreground/70">AI Legal Partner</p>
-          </div>
-        </div>
-      </SidebarHeader>
-      <SidebarSeparator />
+
       <SidebarContent>
         <SidebarMenu>
           {navItems.map((item) => (
@@ -52,6 +43,7 @@ export function SidebarNav() {
                 asChild
                 isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
                 tooltip={item.label}
+                size="lg"
               >
                 <Link href={item.href}>
                   <item.icon />
@@ -62,13 +54,14 @@ export function SidebarNav() {
           ))}
         </SidebarMenu>
         <SidebarMenu className="mt-auto">
-           <SidebarSeparator />
-           {secondaryNavItems.map((item) => (
+          <SidebarSeparator />
+          {secondaryNavItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 asChild
                 isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
                 tooltip={item.label}
+                size="lg"
               >
                 <Link href={item.href}>
                   <item.icon />
