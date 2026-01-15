@@ -24,7 +24,7 @@ const topNavItems = [
 ];
 
 const rootNavItems = [
-  { href: '/root/documents', label: 'Documents', icon: FileText },
+  { href: '/root/templates', label: 'Templates', icon: FileText },
   { href: '/root/errors', label: 'Error Logs', icon: ShieldAlert },
 ];
 
