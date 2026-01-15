@@ -1,13 +1,13 @@
 "use client";
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useFormStatus } from 'react-dom';
 import { handleAskQuestion, type AskQuestionState } from './actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Bot, Gavel, Loader2, Scale } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useActionState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { z } from 'zod';
 
@@ -28,15 +28,15 @@ function SubmitButton() {
 
 export default function LegalAssistantPage() {
   const { toast } = useToast();
-  const [state, formAction] = useFormState(handleAskQuestion, {});
+  const [state, formAction] = useActionState(handleAskQuestion, {});
 
   useEffect(() => {
-    if(state.message && state.error) {
-        toast({
-            variant: "destructive",
-            title: state.error,
-            description: state.message
-        });
+    if (state.message && state.error) {
+      toast({
+        variant: "destructive",
+        title: state.error,
+        description: state.message
+      });
     }
   }, [state, toast]);
 
@@ -67,7 +67,7 @@ export default function LegalAssistantPage() {
                     defaultValue={state.field}
                   />
                 </div>
-                 {state.error && <p className="text-sm text-destructive">{state.message}</p>}
+                {state.error && <p className="text-sm text-destructive">{state.message}</p>}
                 <SubmitButton />
               </form>
             </CardContent>
@@ -93,11 +93,11 @@ export default function LegalAssistantPage() {
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center gap-4">
-                <Gavel className="w-8 h-8 text-primary" />
-                <div>
-                    <CardTitle>Potential Cases</CardTitle>
-                    <CardDescription>Examples of similar cases and their precedents.</CardDescription>
-                </div>
+              <Gavel className="w-8 h-8 text-primary" />
+              <div>
+                <CardTitle>Potential Cases</CardTitle>
+                <CardDescription>Examples of similar cases and their precedents.</CardDescription>
+              </div>
             </CardHeader>
             <CardContent>
               {state.result?.potentialCases ? (

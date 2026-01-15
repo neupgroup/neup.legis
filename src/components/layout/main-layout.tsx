@@ -8,10 +8,10 @@ import Link from "next/link";
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen w-full flex-col bg-white">
       {/* Header Full Width */}
-      <header className="sticky top-0 z-50 w-full border-b bg-white">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6">
+      <header className="fixed top-0 z-50 h-16 w-full flex-none border-b bg-white shadow-sm">
+        <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between px-4 sm:px-6">
           {/* Logo & Links */}
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
@@ -44,13 +44,13 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content Container */}
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 overflow-hidden">
-        <SidebarProvider className="min-h-[calc(100vh-4rem)] w-full">
-          <Sidebar collapsible="none" className="hidden border-r pt-4 md:flex">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 pt-16 px-4 sm:px-6">
+        <SidebarProvider className="w-full">
+          <Sidebar collapsible="none" className="sticky top-16 hidden h-[calc(100vh-4rem)] border-r pt-4 md:flex bg-white">
             <SidebarNav />
           </Sidebar>
-          <SidebarInset className="bg-background">
-            <main className="flex-1 p-6">
+          <SidebarInset className="bg-white">
+            <main className="flex-1 p-6 scroll-smooth">
               {children}
             </main>
           </SidebarInset>
