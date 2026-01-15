@@ -29,7 +29,7 @@ const marketplaceNavItems = [
 ];
 
 const rootNavItems = [
-  { href: '/root/templates', label: 'Templates', icon: FileText },
+  { href: '/templates', label: 'Templates', icon: FileText },
   { href: '/root/errors', label: 'Error Logs', icon: ShieldAlert },
 ];
 
