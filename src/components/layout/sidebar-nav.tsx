@@ -18,7 +18,6 @@ const topNavItems = [
   { href: '/documents', label: 'Documents', icon: FileText },
   { href: '/timeline', label: 'Timeline', icon: Calendar },
   { href: '/templates', label: 'Templates', icon: FileText },
-  { href: '/filecase', label: 'File a Case', icon: FilePlus },
   { href: '/knowledge', label: 'Knowledge Base', icon: BookOpen },
   { href: '/drive', label: 'Drive', icon: FolderKanban },
   { href: '/assist', label: 'Assist', icon: Bot },
@@ -27,6 +26,7 @@ const topNavItems = [
 const marketplaceNavItems = [
   { href: '/marketplace/documents', label: 'Documents', icon: FileText },
   { href: '/marketplace/lawyers', label: 'Lawyers', icon: Briefcase },
+  { href: '/marketplace/filecase', label: 'File a Case', icon: FilePlus },
 ];
 
 const rootNavItems = [
