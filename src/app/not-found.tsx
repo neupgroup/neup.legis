@@ -4,7 +4,7 @@ import { FileQuestion } from 'lucide-react';
 
 export default function NotFound() {
     return (
-        <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center bg-white px-4 py-16 text-center">
+        <div className="flex min-h-[calc(100vh-4rem)] flex-col justify-start bg-white px-4 py-16 text-left">
             <div className="mb-8 flex h-24 w-24 items-center justify-center rounded-full bg-muted">
                 <FileQuestion className="h-12 w-12 text-muted-foreground" />
             </div>

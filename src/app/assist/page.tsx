@@ -41,8 +41,8 @@ export default function LegalAssistantPage() {
   }, [state, toast]);
 
   return (
-    <div className="p-4 md:p-6 space-y-8">
-      <header className="text-center">
+    <div className="p-4 md:p-6 space-y-6">
+      <header>
         <h1 className="text-3xl font-bold font-headline">AI Legal Assistant</h1>
         <p className="text-muted-foreground mt-2">Get insights into your legal questions in plain English.</p>
       </header>

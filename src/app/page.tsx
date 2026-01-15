@@ -44,10 +44,10 @@ const features = [
 
 export default function Home() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-full p-4 md:p-8">
-      <div className="text-center mb-12">
+    <div className="p-4 md:p-6 space-y-6">
+      <div className="mb-12">
         <h1 className="text-4xl md:text-5xl font-bold text-foreground font-headline">Welcome to NeupLegis</h1>
-        <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
+        <p className="mt-4 text-lg text-muted-foreground max-w-2xl">
           Your AI-powered legal partner. Streamline your legal processes, from research and document generation to finding the right lawyer.
         </p>
       </div>
@@ -63,7 +63,7 @@ export default function Home() {
               <CardDescription>{feature.description}</CardDescription>
             </CardContent>
             <div className="p-6 pt-0">
-               <Button asChild className="w-full" variant="outline">
+              <Button asChild className="w-full" variant="outline">
                 <Link href={feature.href}>
                   Go to {feature.title}
                   <ChevronRight className="w-4 h-4 ml-2" />
