@@ -1,0 +1,43 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Example models - these will be replaced when you run `prisma db pull`
+// to introspect your existing database
+
+// Uncomment and modify these models based on your actual database schema
+// Or run `npx prisma db pull` once the database is accessible
+
+// model User {
+//   id        String   @id @default(uuid())
+//   email     String   @unique
+//   name      String?
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// model Case {
+//   id          String   @id @default(uuid())
+//   title       String
+//   description String?
+//   status      String
+//   createdAt   DateTime @default(now())
+//   updatedAt   DateTime @updatedAt
+// }
+
+// model Document {
+//   id        String   @id @default(uuid())
+//   name      String
+//   url       String
+//   type      String
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
