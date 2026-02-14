@@ -1,19 +1,21 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { Upload, File, CheckCircle2, XCircle, Loader2, Copy, ExternalLink } from 'lucide-react';
+import { Upload, File, CheckCircle2, XCircle, Loader2, Copy, ExternalLink, Calendar, Type } from 'lucide-react';
+import { format } from 'date-fns';
 
 interface UploadedFile {
     name: string;
     url: string;
-    status: 'uploading' | 'success' | 'error';
+    status: 'uploading' | 'saving_meta' | 'success' | 'error';
     error?: string;
     pathParts?: string[];
 }
 
 export default function UploadsPage() {
     const [files, setFiles] = useState<UploadedFile[]>([]);
-    const [customName, setCustomName] = useState('');
+    const [documentTitle, setDocumentTitle] = useState('');
+    const [documentDate, setDocumentDate] = useState(format(new Date(), 'yyyy-MM-dd'));
     const [isDragging, setIsDragging] = useState(false);
 
     const uploadFile = async (file: File) => {
@@ -29,40 +31,73 @@ export default function UploadsPage() {
         formData.append('file', file);
         formData.append('platform', 'legis');
 
-        if (customName) {
-            formData.append('name', customName);
+        // Use custom title as 'name' for the CDN file if provided, otherwise file name
+        if (documentTitle) {
+            formData.append('name', documentTitle);
         }
 
         try {
-            const response = await fetch('https://cdn.neupgroup.com/bridge/api/v1/upload', {
+            // Step 1: Upload to CDN
+            const cdnResponse = await fetch('https://cdn.neupgroup.com/bridge/api/v1/upload', {
                 method: 'POST',
                 body: formData,
             });
 
-            const data = await response.json();
+            const cdnData = await cdnResponse.json();
 
-            if (data.success) {
-                setFiles(prev =>
-                    prev.map(f =>
-                        f.name === file.name && f.status === 'uploading'
-                            ? { ...f, status: 'success', url: data.url, pathParts: data.pathParts }
-                            : f
-                    )
-                );
-            } else {
-                setFiles(prev =>
-                    prev.map(f =>
-                        f.name === file.name && f.status === 'uploading'
-                            ? { ...f, status: 'error', error: data.message || 'Upload failed' }
-                            : f
-                    )
-                );
+            if (!cdnData.success) {
+                throw new Error(cdnData.message || 'CDN Upload failed');
             }
-        } catch (error) {
+
+            // Update status to saving metadata
             setFiles(prev =>
                 prev.map(f =>
                     f.name === file.name && f.status === 'uploading'
-                        ? { ...f, status: 'error', error: error instanceof Error ? error.message : 'Network error' }
+                        ? { ...f, status: 'saving_meta', url: cdnData.url }
+                        : f
+                )
+            );
+
+            // Step 2: Save to Database
+            const dbResponse = await fetch('/api/documents', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    name: documentTitle || file.name,
+                    date: documentDate,
+                    url: cdnData.url,
+                    meta: {
+                        originalName: file.name,
+                        fileSize: file.size,
+                        mimeType: file.type,
+                        cdnPath: cdnData.pathParts
+                    }
+                }),
+            });
+
+            const dbData = await dbResponse.json();
+
+            if (!dbData.success) {
+                throw new Error(dbData.message || 'Database save failed');
+            }
+
+            // Final Success
+            setFiles(prev =>
+                prev.map(f =>
+                    f.name === file.name && (f.status === 'uploading' || f.status === 'saving_meta')
+                        ? { ...f, status: 'success', url: cdnData.url, pathParts: cdnData.pathParts }
+                        : f
+                )
+            );
+
+        } catch (error) {
+            console.error(error);
+            setFiles(prev =>
+                prev.map(f =>
+                    f.name === file.name && f.status !== 'success'
+                        ? { ...f, status: 'error', error: error instanceof Error ? error.message : 'Operation failed' }
                         : f
                 )
             );
@@ -101,28 +136,49 @@ export default function UploadsPage() {
         <div className="p-4 md:p-6 space-y-6 max-w-6xl mx-auto">
             {/* Header */}
             <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold tracking-tight">Upload Files</h1>
+                <h1 className="text-3xl font-bold tracking-tight">Upload Documents</h1>
                 <p className="text-muted-foreground">
-                    Upload files to the CDN at cdn.neupgroup.com
+                    Upload and register documents in the system.
                 </p>
             </div>
 
             {/* Configuration Panel */}
             <div className="rounded-xl border bg-card p-6 space-y-4">
-                <h2 className="text-lg font-semibold">Upload Configuration</h2>
+                <h2 className="text-lg font-semibold">Document Details</h2>
 
-                <div className="space-y-2">
-                    <label className="text-sm font-medium">Custom Filename (Optional)</label>
-                    <input
-                        type="text"
-                        value={customName}
-                        onChange={(e) => setCustomName(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border bg-background"
-                        placeholder="e.g., document"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                        Platform is set to <code className="px-1 py-0.5 rounded bg-muted">legis</code>. Content IDs are auto-generated.
-                    </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium flex items-center gap-2">
+                            <Type className="w-4 h-4" />
+                            Document Title (Optional)
+                        </label>
+                        <input
+                            type="text"
+                            value={documentTitle}
+                            onChange={(e) => setDocumentTitle(e.target.value)}
+                            className="w-full px-3 py-2 rounded-lg border bg-background"
+                            placeholder="e.g., Annual Report 2025"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            If left blank, original filename will be used.
+                        </p>
+                    </div>
+
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium flex items-center gap-2">
+                            <Calendar className="w-4 h-4" />
+                            Document Date
+                        </label>
+                        <input
+                            type="date"
+                            value={documentDate}
+                            onChange={(e) => setDocumentDate(e.target.value)}
+                            className="w-full px-3 py-2 rounded-lg border bg-background"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            The official date of the document.
+                        </p>
+                    </div>
                 </div>
             </div>
 
@@ -132,15 +188,16 @@ export default function UploadsPage() {
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
                 className={`
-          relative rounded-xl border-2 border-dashed p-12 text-center transition-all
+          relative rounded-xl border-2 border-dashed p-12 text-center transition-all cursor-pointer
           ${isDragging ? 'border-primary bg-primary/5' : 'border-muted-foreground/25 hover:border-primary/50'}
         `}
+                onClick={() => document.getElementById('file-upload')?.click()}
             >
                 <input
                     type="file"
-                    multiple
+                    multiple // You can keep multiple if you want to allow batch uploads, they will all inherit the same Date/Title setting though!
                     onChange={(e) => handleFileSelect(e.target.files)}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    className="hidden" // Hidden input, triggered by div click
                     id="file-upload"
                 />
                 <div className="flex flex-col items-center gap-4">
@@ -149,10 +206,10 @@ export default function UploadsPage() {
                     </div>
                     <div>
                         <p className="text-lg font-medium">
-                            Drop files here or click to browse
+                            Drop documents here or click to browse
                         </p>
                         <p className="text-sm text-muted-foreground mt-1">
-                            Supports images, videos, audio, documents, and APK files
+                            PDFs, Images, Office Docs supported
                         </p>
                     </div>
                 </div>
@@ -161,7 +218,7 @@ export default function UploadsPage() {
             {/* Uploaded Files List */}
             {files.length > 0 && (
                 <div className="rounded-xl border bg-card p-6 space-y-4">
-                    <h2 className="text-lg font-semibold">Uploaded Files</h2>
+                    <h2 className="text-lg font-semibold">Upload Status</h2>
                     <div className="space-y-3">
                         {files.map((file, index) => (
                             <div
@@ -174,6 +231,14 @@ export default function UploadsPage() {
 
                                 <div className="flex-1 min-w-0">
                                     <p className="font-medium truncate">{file.name}</p>
+
+                                    <div className="flex items-center gap-2 text-sm">
+                                        {file.status === 'uploading' && <span className="text-blue-500">Uploading to CDN...</span>}
+                                        {file.status === 'saving_meta' && <span className="text-yellow-500">Saving to Database...</span>}
+                                        {file.status === 'success' && <span className="text-green-500">Completed</span>}
+                                        {file.status === 'error' && <span className="text-red-500">{file.error}</span>}
+                                    </div>
+
                                     {file.status === 'success' && file.url && (
                                         <div className="flex items-center gap-2 mt-1">
                                             <a
@@ -194,13 +259,10 @@ export default function UploadsPage() {
                                             </button>
                                         </div>
                                     )}
-                                    {file.status === 'error' && file.error && (
-                                        <p className="text-sm text-destructive mt-1">{file.error}</p>
-                                    )}
                                 </div>
 
                                 <div className="flex-shrink-0">
-                                    {file.status === 'uploading' && (
+                                    {(file.status === 'uploading' || file.status === 'saving_meta') && (
                                         <Loader2 className="w-5 h-5 text-primary animate-spin" />
                                     )}
                                     {file.status === 'success' && (
@@ -215,17 +277,6 @@ export default function UploadsPage() {
                     </div>
                 </div>
             )}
-
-            {/* API Information */}
-            <div className="rounded-xl border bg-muted/50 p-6 space-y-2">
-                <h3 className="font-semibold text-sm">API Endpoint</h3>
-                <code className="text-sm text-muted-foreground">
-                    POST https://cdn.neupgroup.com/bridge/api/v1/upload
-                </code>
-                <p className="text-xs text-muted-foreground mt-2">
-                    Files are organized by platform and content IDs in the CDN directory structure.
-                </p>
-            </div>
         </div>
     );
 }

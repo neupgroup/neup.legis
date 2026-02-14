@@ -1,12 +1,11 @@
 import { Pool, PoolClient, QueryResult } from 'pg';
 
-// Database configuration
 export const dbConfig = {
-    host: process.env.DB_HOST || '192.250.227.33',
+    host: process.env.DB_HOST || '3.7.23.153',
     port: parseInt(process.env.DB_PORT || '5432'),
-    database: process.env.DB_NAME || 'neupgroup_neuplegis',
-    user: process.env.DB_USER || 'neupgroup_neuplegis_api',
-    password: process.env.DB_PASSWORD || 'neuplegis112',
+    database: process.env.DB_NAME || 'neuplegis',
+    user: process.env.DB_USER || 'neuplegis',
+    password: process.env.DB_PASSWORD || 'neuplegis',
     // SSL configuration
     ssl: process.env.DB_SSL === 'false' ? { rejectUnauthorized: false } : false,
     // Connection pool settings
