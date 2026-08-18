@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ChevronLeft, Download, Loader2 } from 'lucide-react';
 import { doc, getDoc } from "firebase/firestore";
 import { db } from '@/lib/firebase';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/core/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { downloadPdf } from '../../actions';
 

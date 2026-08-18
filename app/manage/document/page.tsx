@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { collection, getDocs, deleteDoc, doc, onSnapshot } from "firebase/firestore";
 import { db } from '@/lib/firebase';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/core/hooks/use-toast';
 
 interface Template {
   id: string;

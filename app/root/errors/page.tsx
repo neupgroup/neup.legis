@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { ShieldAlert, FileWarning } from 'lucide-react';
 import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
 import { db } from '@/lib/firebase';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/core/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 

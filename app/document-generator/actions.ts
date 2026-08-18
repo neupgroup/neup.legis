@@ -2,7 +2,7 @@
 'use server';
 
 import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/generate-legal-document';
-import { logError } from '@/lib/utils';
+import { logError } from '@/core/utils';
 import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { PDFDocument, rgb, StandardFonts, PDFFont } from 'pdf-lib';

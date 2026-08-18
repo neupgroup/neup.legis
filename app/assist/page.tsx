@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Bot, Gavel, Loader2, Scale } from 'lucide-react';
 import { useEffect, useActionState } from 'react';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/core/hooks/use-toast';
 import { z } from 'zod';
 
 
