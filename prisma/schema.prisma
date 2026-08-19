@@ -41,6 +41,18 @@ model GeneratedDocument {
   createdAt  DateTime @default(now()) @db.Timestamp
   updatedAt  DateTime @updatedAt @db.Timestamp
 
+  @@map("generated_documents")
+}
+
+model Document {
+  id         String   @id @default(uuid())
+  name       String
+  date       DateTime @db.Timestamp
+  url        String
+  uploadedBy String
+  meta       Json?
+  uploadedOn DateTime @default(now()) @db.Timestamp
+
   @@map("documents")
 }
 

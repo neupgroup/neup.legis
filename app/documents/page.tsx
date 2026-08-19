@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Mapper } from '@neupgroup/mapper';
+import { prisma } from '@/core/database/prisma';
 import { format } from 'date-fns';
 import { FileText, Plus, ExternalLink, Calendar, AlertCircle } from 'lucide-react';
 import {
@@ -13,17 +13,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-export const dynamic = 'force-dynamic'; // Ensure real-time data
+export const dynamic = 'force-dynamic';
 
 
 async function getDocuments() {
   try {
-    // @ts-ignore - Mapper.discover is available at runtime
-    await Mapper.discover();
-    const documents: any[] = await Mapper.base('Document').select().get();
-    
-    // Sort by uploadedOn desc
-    documents.sort((a, b) => new Date(b.uploadedOn).getTime() - new Date(a.uploadedOn).getTime());
+    const documents = await prisma.document.findMany({
+      orderBy: { uploadedOn: 'desc' },
+    });
     
     return { documents, error: null };
   } catch (err: any) {
