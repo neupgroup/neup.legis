@@ -9,8 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChevronLeft, FilePlus } from 'lucide-react';
 import { useToast } from '@/core/hooks/use-toast';
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function NewDriveItemPage() {
@@ -27,17 +25,23 @@ export default function NewDriveItemPage() {
             return;
         }
 
-        const newPlaceholder = {
-            title: data.title,
-            category: data.category,
-            status: 'Placeholder',
-            createdAt: serverTimestamp(),
-        };
-
         try {
-            const docRef = await addDoc(collection(db, "drive_items"), newPlaceholder);
-            toast({ title: "Success", description: "New document placeholder created." });
-            router.push(`/drive/${docRef.id}`);
+            const res = await fetch('/api/drive', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: data.title,
+                    category: data.category,
+                    status: 'Placeholder',
+                }),
+            });
+            const json = await res.json();
+            if (json.success) {
+                toast({ title: "Success", description: "New document placeholder created." });
+                router.push(`/drive/${json.data.id}`);
+            } else {
+                toast({ variant: "destructive", title: "Error", description: json.message || "Failed to create new placeholder." });
+            }
         } catch (error) {
             console.error("Error adding document: ", error);
             toast({ variant: "destructive", title: "Error", description: "Failed to create new placeholder." });

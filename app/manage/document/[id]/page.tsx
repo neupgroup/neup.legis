@@ -12,8 +12,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChevronLeft, Save, FileSignature, ChevronRight } from 'lucide-react';
 import { useToast } from '@/core/hooks/use-toast';
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface Template {
@@ -35,15 +33,19 @@ export default function EditDocumentPage(props: { params: Promise<{ id: string }
         if (id) {
             const fetchTemplate = async () => {
                 setLoading(true);
-                const docRef = doc(db, "templates", id);
-                const docSnap = await getDoc(docRef);
-
-                if (docSnap.exists()) {
-                    setTemplate({ id: docSnap.id, ...docSnap.data() } as Template);
-                } else {
-                    toast({ variant: "destructive", title: "Error", description: "Template not found." });
+                try {
+                    const res = await fetch(`/api/templates/${id}`);
+                    const json = await res.json();
+                    if (json.success) {
+                        setTemplate(json.data);
+                    } else {
+                        toast({ variant: "destructive", title: "Error", description: json.message || "Template not found." });
+                    }
+                } catch (error) {
+                    toast({ variant: "destructive", title: "Error", description: "Failed to fetch template." });
+                } finally {
+                    setLoading(false);
                 }
-                setLoading(false);
             };
             fetchTemplate();
         }
@@ -69,8 +71,18 @@ export default function EditDocumentPage(props: { params: Promise<{ id: string }
         };
 
         try {
-            await setDoc(doc(db, "templates", id), data, { merge: true });
-            toast({ title: "Success", description: "Template details saved successfully." });
+            const res = await fetch(`/api/templates/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data),
+            });
+            const json = await res.json();
+            if (json.success) {
+                setTemplate(json.data);
+                toast({ title: "Success", description: "Template details saved successfully." });
+            } else {
+                toast({ variant: "destructive", title: "Error", description: json.message || "Failed to save template." });
+            }
         } catch (error) {
             toast({ variant: "destructive", title: "Error", description: "Failed to save template." });
         }

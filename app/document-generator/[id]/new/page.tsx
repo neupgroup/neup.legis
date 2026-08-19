@@ -10,8 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ChevronLeft, Loader2, Wand2, FileText, CheckCircle } from 'lucide-react';
-import { doc, getDoc } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { useToast } from '@/core/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { handleGenerateDocument, type GenerateDocumentState } from '../../actions';
@@ -61,15 +59,19 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
         const fetchTemplate = async () => {
             if (id) {
                 setLoading(true);
-                const docRef = doc(db, "templates", id);
-                const docSnap = await getDoc(docRef);
-
-                if (docSnap.exists()) {
-                    setTemplate({ id: docSnap.id, ...docSnap.data() } as Template);
-                } else {
-                    toast({ variant: "destructive", title: "Error", description: "Template not found." });
+                try {
+                    const res = await fetch(`/api/templates/${id}`);
+                    const json = await res.json();
+                    if (json.success) {
+                        setTemplate({ id: json.data.id, title: json.data.title });
+                    } else {
+                        toast({ variant: "destructive", title: "Error", description: json.message || "Template not found." });
+                    }
+                } catch (error) {
+                    toast({ variant: "destructive", title: "Error", description: "Failed to fetch template." });
+                } finally {
+                    setLoading(false);
                 }
-                setLoading(false);
             }
         };
         fetchTemplate();

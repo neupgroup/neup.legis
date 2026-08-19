@@ -18,8 +18,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { collection, getDocs, deleteDoc, doc, onSnapshot } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { useToast } from '@/core/hooks/use-toast';
 
 interface Template {
@@ -34,18 +32,36 @@ export default function ManageDocumentsPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, "templates"), (snapshot) => {
-        const templatesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Template));
-        setTemplates(templatesData);
-    });
-
-    return () => unsubscribe();
+    const fetchTemplates = async () => {
+      try {
+        const res = await fetch('/api/templates');
+        const json = await res.json();
+        if (json.success) {
+          const templatesData = json.data.map((t: any) => ({
+            id: t.id,
+            title: t.title,
+            language: t.language || 'English',
+            aiRequired: t.aiRequired || false,
+          }));
+          setTemplates(templatesData);
+        }
+      } catch (error) {
+        console.error("Failed to fetch templates:", error);
+      }
+    };
+    fetchTemplates();
   }, []);
 
   const handleDelete = async (id: string) => {
       try {
-        await deleteDoc(doc(db, "templates", id));
-        toast({ title: "Success", description: "Template deleted successfully." });
+        const res = await fetch(`/api/templates/${id}`, { method: 'DELETE' });
+        const json = await res.json();
+        if (json.success) {
+          setTemplates(templates.filter(t => t.id !== id));
+          toast({ title: "Success", description: "Template deleted successfully." });
+        } else {
+          toast({ variant: "destructive", title: "Error", description: json.message || "Failed to delete template." });
+        }
       } catch (error) {
         toast({ variant: "destructive", title: "Error", description: "Failed to delete template." });
       }

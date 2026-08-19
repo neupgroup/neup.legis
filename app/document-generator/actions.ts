@@ -3,8 +3,7 @@
 
 import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/generate-legal-document';
 import { logError } from '@/core/utils';
-import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { prisma } from '@/core/database/prisma';
 import { PDFDocument, rgb, StandardFonts, PDFFont } from 'pdf-lib';
 
 export type GenerateDocumentState = {
@@ -40,11 +39,12 @@ export async function handleGenerateDocument(
   
   let templateData: { title: string, format: string, aiRequired: boolean };
   try {
-      const docRef = doc(db, "templates", templateId);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-          const data = docSnap.data();
-          templateData = { title: data.title, format: data.format, aiRequired: data.aiRequired };
+      const template = await prisma.template.findUnique({
+          where: { id: templateId },
+          select: { title: true, format: true, aiRequired: true },
+      });
+      if (template) {
+          templateData = { title: template.title, format: template.format || '', aiRequired: template.aiRequired };
       } else {
           return { error: 'Invalid form data.', message: 'Selected template not found.' };
       }
@@ -94,18 +94,19 @@ export async function handleGenerateDocument(
   }
 
   try {
-    // Save to Firestore
-    const newDocRef = await addDoc(collection(db, "documents"), {
-      templateId,
-      title: title.toString(),
-      htmlContent: finalHtmlContent,
-      status: 'draft',
-      createdAt: serverTimestamp(),
-      formData: fields,
+    // Save to database
+    const newDoc = await prisma.generatedDocument.create({
+      data: {
+        templateId,
+        title: title.toString(),
+        htmlContent: finalHtmlContent,
+        status: 'draft',
+        formData: fields,
+      },
     });
     
     return {
-        result: { documentId: newDocRef.id },
+        result: { documentId: newDoc.id },
         message: "Document generated successfully!"
     }
 

@@ -6,8 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ShieldAlert, FileWarning } from 'lucide-react';
-import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { useToast } from '@/core/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,7 +14,7 @@ interface ErrorLog {
   id: string;
   message: string;
   context?: Record<string, any>;
-  createdAt: { seconds: number; nanoseconds: number; };
+  createdAt: string;
 }
 
 export default function ErrorLogsPage() {
@@ -25,19 +23,23 @@ export default function ErrorLogsPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const q = query(collection(db, "error_logs"), orderBy("createdAt", "desc"));
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const logsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ErrorLog));
-        setErrorLogs(logsData);
-        setLoading(false);
-    }, (error) => {
+    const fetchLogs = async () => {
+      try {
+        const res = await fetch('/api/error-logs');
+        const json = await res.json();
+        if (json.success) {
+          setErrorLogs(json.data);
+        } else {
+          toast({ variant: "destructive", title: "Fetch Error", description: json.message });
+        }
+      } catch (error) {
         console.error("Failed to fetch error logs:", error);
         toast({ variant: "destructive", title: "Fetch Error", description: "Could not load error logs." });
+      } finally {
         setLoading(false);
-    });
-
-    return () => unsubscribe();
+      }
+    };
+    fetchLogs();
   }, [toast]);
 
   return (
@@ -79,7 +81,7 @@ export default function ErrorLogsPage() {
                         errorLogs.map((log) => (
                             <TableRow key={log.id}>
                                 <TableCell className="text-xs text-muted-foreground">
-                                    {log.createdAt ? `${formatDistanceToNow(new Date(log.createdAt.seconds * 1000))} ago` : 'N/A'}
+                                     {log.createdAt ? `${formatDistanceToNow(new Date(log.createdAt))} ago` : 'N/A'}
                                 </TableCell>
                                 <TableCell className="font-mono text-sm text-destructive">{log.message}</TableCell>
                                 <TableCell>

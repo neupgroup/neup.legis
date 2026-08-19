@@ -7,8 +7,6 @@ import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChevronLeft, FilePlus, FileText, ChevronRight } from 'lucide-react';
-import { doc, getDoc, collection, query, where, onSnapshot } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { useToast } from '@/core/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -25,7 +23,7 @@ interface Template {
 interface GeneratedDocument {
     id: string;
     title: string;
-    createdAt: { seconds: number; nanoseconds: number; };
+    createdAt: string;
     status: 'draft' | 'completed';
 }
 
@@ -52,26 +50,34 @@ export default function TemplateDetailPage(props: { params: Promise<{ id: string
 
         setLoading(true);
         const fetchTemplate = async () => {
-            const docRef = doc(db, "templates", id);
-            const docSnap = await getDoc(docRef);
-
-            if (docSnap.exists()) {
-                setTemplate({ id: docSnap.id, ...docSnap.data() } as Template);
-            } else {
-                toast({ variant: "destructive", title: "Error", description: "Template not found." });
+            try {
+                const res = await fetch(`/api/templates/${id}`);
+                const json = await res.json();
+                if (json.success) {
+                    setTemplate(json.data);
+                } else {
+                    toast({ variant: "destructive", title: "Error", description: json.message || "Template not found." });
+                }
+            } catch (error) {
+                toast({ variant: "destructive", title: "Error", description: "Failed to fetch template." });
+            } finally {
+                setLoading(false);
             }
-            setLoading(false);
         };
         fetchTemplate();
         
-        const q = query(collection(db, "documents"), where("templateId", "==", id));
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
-            const docsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as GeneratedDocument));
-            setDocuments(docsData);
-        });
-
-        return () => unsubscribe();
-
+        const fetchDocuments = async () => {
+            try {
+                const res = await fetch(`/api/generated-documents?templateId=${id}`);
+                const json = await res.json();
+                if (json.success) {
+                    setDocuments(json.data);
+                }
+            } catch (error) {
+                console.error("Failed to fetch documents:", error);
+            }
+        };
+        fetchDocuments();
     }, [id, toast]);
 
     if (loading) {
@@ -145,7 +151,7 @@ export default function TemplateDetailPage(props: { params: Promise<{ id: string
                                {documents.map((doc) => (
                                    <TableRow key={doc.id}>
                                        <TableCell className="font-medium">{doc.title || 'Untitled Document'}</TableCell>
-                                       <TableCell>{doc.createdAt ? format(new Date(doc.createdAt.seconds * 1000), 'PPP') : 'N/A'}</TableCell>
+                                       <TableCell>{doc.createdAt ? format(new Date(doc.createdAt), 'PPP') : 'N/A'}</TableCell>
                                        <TableCell><Badge variant="secondary">{doc.status}</Badge></TableCell>
                                        <TableCell className="text-right">
                                             <Button asChild variant="outline" size="sm">

@@ -6,8 +6,6 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChevronLeft, Download, Loader2 } from 'lucide-react';
-import { doc, getDoc } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { useToast } from '@/core/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { downloadPdf } from '../../actions';
@@ -30,15 +28,19 @@ export default function ViewDocumentPage(props: { params: Promise<{ id: string }
         const fetchDocument = async () => {
             if (id) {
                 setLoading(true);
-                const docRef = doc(db, "documents", id);
-                const docSnap = await getDoc(docRef);
-
-                if (docSnap.exists()) {
-                    setDocument({ id: docSnap.id, ...docSnap.data() } as GeneratedDocument);
-                } else {
-                    toast({ variant: "destructive", title: "Error", description: "Document not found." });
+                try {
+                    const res = await fetch(`/api/generated-documents/${id}`);
+                    const json = await res.json();
+                    if (json.success) {
+                        setDocument(json.data);
+                    } else {
+                        toast({ variant: "destructive", title: "Error", description: json.message || "Document not found." });
+                    }
+                } catch (error) {
+                    toast({ variant: "destructive", title: "Error", description: "Failed to fetch document." });
+                } finally {
+                    setLoading(false);
                 }
-                setLoading(false);
             }
         };
         fetchDocument();

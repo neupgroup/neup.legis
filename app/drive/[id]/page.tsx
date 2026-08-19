@@ -7,8 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChevronLeft, UploadCloud, ListTodo, MessageCircle, Share2, FileText } from 'lucide-react';
 import { useToast } from '@/core/hooks/use-toast';
-import { doc, getDoc } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -18,7 +16,7 @@ interface DriveItem {
     title: string;
     category: string;
     status: 'Placeholder' | 'Uploaded';
-    createdAt: { seconds: number; nanoseconds: number; };
+    createdAt: string;
 }
 
 const LoadingSkeleton = () => (
@@ -66,15 +64,19 @@ export default function DriveItemPage(props: { params: Promise<{ id: string }> }
         if (id) {
             const fetchItem = async () => {
                 setLoading(true);
-                const docRef = doc(db, "drive_items", id);
-                const docSnap = await getDoc(docRef);
-
-                if (docSnap.exists()) {
-                    setItem({ id: docSnap.id, ...docSnap.data() } as DriveItem);
-                } else {
-                    toast({ variant: "destructive", title: "Error", description: "Document not found." });
+                try {
+                    const res = await fetch(`/api/drive/${id}`);
+                    const json = await res.json();
+                    if (json.success) {
+                        setItem(json.data);
+                    } else {
+                        toast({ variant: "destructive", title: "Error", description: json.message || "Document not found." });
+                    }
+                } catch (error) {
+                    toast({ variant: "destructive", title: "Error", description: "Failed to fetch document." });
+                } finally {
+                    setLoading(false);
                 }
-                setLoading(false);
             };
             fetchItem();
         }
@@ -111,7 +113,7 @@ export default function DriveItemPage(props: { params: Promise<{ id: string }> }
                     <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
                         <Badge variant="outline">{item.category}</Badge>
                         <span>•</span>
-                        <p>Created on {item.createdAt ? format(new Date(item.createdAt.seconds * 1000), 'PPP') : 'N/A'}</p>
+                        <p>Created on {item.createdAt ? format(new Date(item.createdAt), 'PPP') : 'N/A'}</p>
                     </div>
                 </div>
             </header>

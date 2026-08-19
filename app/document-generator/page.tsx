@@ -6,8 +6,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/core/hooks/use-toast';
 import { FileText } from 'lucide-react';
-import { collection, getDocs } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 
@@ -26,13 +24,22 @@ export default function DocumentGeneratorPage() {
     const fetchTemplates = async () => {
       setLoadingTemplates(true);
       try {
-        const querySnapshot = await getDocs(collection(db, "templates"));
-        const templatesData = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          title: doc.data().title || 'Untitled',
-          description: doc.data().description || 'No description available.',
-        }));
-        setTemplates(templatesData);
+        const res = await fetch('/api/templates');
+        const json = await res.json();
+        if (json.success) {
+          const templatesData = json.data.map((t: any) => ({
+            id: t.id,
+            title: t.title || 'Untitled',
+            description: t.description || 'No description available.',
+          }));
+          setTemplates(templatesData);
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error fetching templates',
+            description: json.message || 'Could not load document templates from the database.',
+          });
+        }
       } catch (error) {
         toast({
           variant: 'destructive',

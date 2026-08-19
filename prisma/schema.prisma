@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model DriveItem {
+  id        String   @id @default(uuid())
+  title     String
+  category  String
+  status    String   @default("Placeholder")
+  createdAt DateTime @default(now()) @db.Timestamp
+  updatedAt DateTime @updatedAt @db.Timestamp
+
+  @@map("drive_items")
+}
+
+model Template {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  language    String?  @default("English")
+  aiRequired  Boolean  @default(false)
+  format      String?
+  notes       String?
+  createdAt   DateTime @default(now()) @db.Timestamp
+  updatedAt   DateTime @updatedAt @db.Timestamp
+
+  @@map("templates")
+}
+
+model GeneratedDocument {
+  id         String   @id @default(uuid())
+  title      String
+  templateId String
+  htmlContent String?
+  status     String   @default("draft")
+  formData   Json?
+  createdAt  DateTime @default(now()) @db.Timestamp
+  updatedAt  DateTime @updatedAt @db.Timestamp
+
+  @@map("documents")
+}
+
+model ErrorLog {
+  id        String   @id @default(uuid())
+  message   String
+  context   Json?
+  createdAt DateTime @default(now()) @db.Timestamp
+
+  @@map("error_logs")
+}

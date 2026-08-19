@@ -8,8 +8,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { FilePlus, Folder, MoreHorizontal, ChevronRight } from 'lucide-react';
-import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { useToast } from '@/core/hooks/use-toast';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,7 +17,7 @@ interface DriveItem {
   title: string;
   category: string;
   status: 'Placeholder' | 'Uploaded';
-  createdAt: { seconds: number; nanoseconds: number; };
+  createdAt: string;
 }
 
 export default function DrivePage() {
@@ -28,19 +26,23 @@ export default function DrivePage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const q = query(collection(db, "drive_items"), orderBy("createdAt", "desc"));
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const itemsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DriveItem));
-        setItems(itemsData);
-        setLoading(false);
-    }, (error) => {
+    const fetchItems = async () => {
+      try {
+        const res = await fetch('/api/drive');
+        const json = await res.json();
+        if (json.success) {
+          setItems(json.data);
+        } else {
+          toast({ variant: "destructive", title: "Fetch Error", description: json.message });
+        }
+      } catch (error) {
         console.error("Failed to fetch drive items:", error);
         toast({ variant: "destructive", title: "Fetch Error", description: "Could not load drive items." });
+      } finally {
         setLoading(false);
-    });
-
-    return () => unsubscribe();
+      }
+    };
+    fetchItems();
   }, [toast]);
 
   return (
@@ -100,7 +102,7 @@ export default function DrivePage() {
                                     </Badge>
                                 </TableCell>
                                  <TableCell className="text-sm text-muted-foreground">
-                                    {item.createdAt ? format(new Date(item.createdAt.seconds * 1000), 'PPP') : 'N/A'}
+                                     {item.createdAt ? format(new Date(item.createdAt), 'PPP') : 'N/A'}
                                 </TableCell>
                                 <TableCell className="text-right">
                                     <Button asChild variant="ghost" size="sm">

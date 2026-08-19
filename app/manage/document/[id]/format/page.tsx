@@ -8,8 +8,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Save, Copy, ChevronLeft } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useToast } from '@/core/hooks/use-toast';
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const placeholderTags = [
@@ -71,15 +69,14 @@ export default function TemplateEditorPage(props: { params: Promise<{ id: string
         if (id) {
             setLoading(true);
             try {
-                const docRef = doc(db, "templates", id);
-                const docSnap = await getDoc(docRef);
-
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
+                const res = await fetch(`/api/templates/${id}/format`);
+                const json = await res.json();
+                if (json.success) {
+                    const data = json.data;
                     setHtml(data.format || '<h1>New Document Template</h1><p>Start writing your document here...</p><p>{{ai.intervene}}</p>');
                     setTemplateName(data.title || "Untitled Template");
                 } else {
-                    toast({ variant: "destructive", title: "Error", description: "Template not found." });
+                    toast({ variant: "destructive", title: "Error", description: json.message || "Template not found." });
                 }
             } catch (error) {
                  toast({ variant: "destructive", title: "Error", description: "Failed to fetch template." });
@@ -108,12 +105,20 @@ export default function TemplateEditorPage(props: { params: Promise<{ id: string
 
     const handleSave = async () => {
         try {
-            const docRef = doc(db, "templates", id);
-            await setDoc(docRef, { format: html }, { merge: true });
-            toast({
-                title: "Template Saved",
-                description: `The format for "${templateName}" has been updated.`
+            const res = await fetch(`/api/templates/${id}/format`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ format: html }),
             });
+            const json = await res.json();
+            if (json.success) {
+                toast({
+                    title: "Template Saved",
+                    description: `The format for "${templateName}" has been updated.`
+                });
+            } else {
+                toast({ variant: "destructive", title: "Error", description: json.message || "Failed to save template format." });
+            }
         } catch (error) {
             toast({ variant: "destructive", title: "Error", description: "Failed to save template format." });
         }

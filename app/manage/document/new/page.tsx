@@ -10,8 +10,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChevronLeft, FilePlus } from 'lucide-react';
 import { useToast } from '@/core/hooks/use-toast';
-import { addDoc, collection } from "firebase/firestore";
-import { db } from '@/lib/firebase';
 
 export default function NewDocumentPage() {
     const { toast } = useToast();
@@ -32,9 +30,18 @@ export default function NewDocumentPage() {
         };
 
         try {
-            const docRef = await addDoc(collection(db, "templates"), newTemplate);
-            toast({ title: "Success", description: "New template created successfully." });
-            router.push(`/manage/document/${docRef.id}`);
+            const res = await fetch('/api/templates', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newTemplate),
+            });
+            const json = await res.json();
+            if (json.success) {
+                toast({ title: "Success", description: "New template created successfully." });
+                router.push(`/manage/document/${json.data.id}`);
+            } else {
+                toast({ variant: "destructive", title: "Error", description: json.message || "Failed to create new template." });
+            }
         } catch (error) {
             console.error("Error adding document: ", error);
             toast({ variant: "destructive", title: "Error", description: "Failed to create new template." });
