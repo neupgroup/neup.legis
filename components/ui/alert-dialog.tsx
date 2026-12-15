@@ -3,8 +3,8 @@
 import * as React from "react"
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
 
-import { cn } from "@/core/utils"
-import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@neup/core/utils"
+import { buttonVariants } from "@neup/components/ui/button"
 
 const AlertDialog = AlertDialogPrimitive.Root
 

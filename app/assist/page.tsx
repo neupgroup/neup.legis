@@ -2,13 +2,13 @@
 
 import { useFormStatus } from 'react-dom';
 import { handleAskQuestion, type AskQuestionState } from './actions';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup/components/ui/card';
+import { Button } from '@neup/components/ui/button';
+import { Textarea } from '@neup/components/ui/textarea';
+import { Label } from '@neup/components/ui/label';
 import { Bot, Gavel, Loader2, Scale } from 'lucide-react';
 import { useEffect, useActionState } from 'react';
-import { useToast } from '@/core/hooks/use-toast';
+import { useToast } from '@neup/core/hooks/useToast';
 import { z } from 'zod';
 
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { MainLayout } from '@/components/layout/main-layout';
-import { Toaster } from '@/components/ui/toaster';
+import { Toaster } from '@neup/components/ui/toast';
 
 export const metadata: Metadata = {
   title: 'NeupLegis',

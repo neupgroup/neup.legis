@@ -1,7 +1,7 @@
 
-import { SidebarProvider, Sidebar, SidebarInset } from "@/components/ui/sidebar";
+import { SidebarProvider, Sidebar } from "@neup/components/ui/sidebar";
 import { SidebarNav } from "./sidebar-nav";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@neup/components/ui/avatar";
 
 import { Landmark } from "lucide-react";
 import Link from "next/link";
@@ -47,11 +47,11 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
           <Sidebar collapsible="none" className="sticky top-16 hidden h-[calc(100vh-4rem)] border-r pt-4 md:flex bg-white">
             <SidebarNav />
           </Sidebar>
-          <SidebarInset className="bg-white">
+          <div className="min-w-0 flex-1 bg-white">
             <main className="flex-1 p-6 scroll-smooth">
               {children}
             </main>
-          </SidebarInset>
+          </div>
         </SidebarProvider>
       </div>
     </div>

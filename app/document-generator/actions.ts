@@ -2,8 +2,8 @@
 'use server';
 
 import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/generate-legal-document';
-import { logError } from '@/core/utils';
-import { prisma } from '@/core/database/prisma';
+import { logError } from '@neup/logica/logger/files';
+import { prisma } from '@neup/core/database/prisma';
 import { PDFDocument, rgb, StandardFonts, PDFFont } from 'pdf-lib';
 
 export type GenerateDocumentState = {

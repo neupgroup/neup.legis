@@ -1,14 +1,8 @@
 "use client";
 
 import {
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
   SidebarMenuButton,
-  SidebarMenuItem,
-} from '@/components/ui/sidebar';
+} from '@neup/components/ui/sidebar';
 import { Home, Bot, FileText, Users, BookOpen, FilePlus, ShieldAlert, FolderKanban, Calendar, ShoppingBag, Briefcase, Gavel, Book, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -46,12 +40,12 @@ export function SidebarNav() {
   const pathname = usePathname();
 
   return (
-    <SidebarContent>
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <SidebarMenu>
+    <div className="w-full overflow-y-auto">
+      <section className="p-2">
+        <div>
+          <nav className="grid gap-1">
             {topNavItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
+              <div key={item.href}>
                 <SidebarMenuButton
                   asChild
                   isActive={item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)}
@@ -63,18 +57,18 @@ export function SidebarNav() {
                     <span>{item.label}</span>
                   </Link>
                 </SidebarMenuButton>
-              </SidebarMenuItem>
+              </div>
             ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+          </nav>
+        </div>
+      </section>
 
-      <SidebarGroup>
-        <SidebarGroupLabel>Marketplace</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>
+      <section className="p-2">
+        <h2 className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Marketplace</h2>
+        <div>
+          <nav className="grid gap-1">
             {marketplaceNavItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
+              <div key={item.href}>
                 <SidebarMenuButton
                   asChild
                   isActive={pathname.startsWith(item.href)}
@@ -86,18 +80,18 @@ export function SidebarNav() {
                     <span>{item.label}</span>
                   </Link>
                 </SidebarMenuButton>
-              </SidebarMenuItem>
+              </div>
             ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+          </nav>
+        </div>
+      </section>
 
-      <SidebarGroup>
-        <SidebarGroupLabel>Knowledge Base</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>
+      <section className="p-2">
+        <h2 className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Knowledge Base</h2>
+        <div>
+          <nav className="grid gap-1">
             {knowledgeNavItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
+              <div key={item.href}>
                 <SidebarMenuButton
                   asChild
                   isActive={pathname.startsWith(item.href)}
@@ -109,18 +103,18 @@ export function SidebarNav() {
                     <span>{item.label}</span>
                   </Link>
                 </SidebarMenuButton>
-              </SidebarMenuItem>
+              </div>
             ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+          </nav>
+        </div>
+      </section>
 
-      <SidebarGroup>
-        <SidebarGroupLabel>Root</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>
+      <section className="p-2">
+        <h2 className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Root</h2>
+        <div>
+          <nav className="grid gap-1">
             {rootNavItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
+              <div key={item.href}>
                 <SidebarMenuButton
                   asChild
                   isActive={pathname.startsWith(item.href)}
@@ -132,18 +126,18 @@ export function SidebarNav() {
                     <span>{item.label}</span>
                   </Link>
                 </SidebarMenuButton>
-              </SidebarMenuItem>
+              </div>
             ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+          </nav>
+        </div>
+      </section>
 
-      <SidebarGroup>
-        <SidebarGroupLabel>Account</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>
+      <section className="p-2">
+        <h2 className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Account</h2>
+        <div>
+          <nav className="grid gap-1">
             {accountNavItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
+              <div key={item.href}>
                 <SidebarMenuButton
                   asChild
                   isActive={pathname.startsWith(item.href)}
@@ -155,11 +149,11 @@ export function SidebarNav() {
                     <span>{item.label}</span>
                   </Link>
                 </SidebarMenuButton>
-              </SidebarMenuItem>
+              </div>
             ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
-    </SidebarContent>
+          </nav>
+        </div>
+      </section>
+    </div>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@neup/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup/components/ui/card';
 import { Plus, FileText, Search } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@neup/components/ui/input';
 
 const templates = [
     { id: 1, title: 'Non-Disclosure Agreement', category: 'Corporate', description: 'Standard NDA for business discussions.' },

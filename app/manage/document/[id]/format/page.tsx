@@ -3,12 +3,12 @@
 
 import { useState, useEffect, useMemo, useCallback, use } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@neup/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup/components/ui/card';
 import { Save, Copy, ChevronLeft } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useToast } from '@/core/hooks/use-toast';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@neup/core/hooks/useToast';
+import { Skeleton } from '@neup/components/ui/skeleton';
 
 const placeholderTags = [
     { tag: "{{ai.intervene}}", description: "Where AI should add content." },

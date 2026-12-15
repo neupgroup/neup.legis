@@ -3,11 +3,11 @@
 
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@neup/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup/components/ui/card';
 import { ChevronLeft, Download, Loader2 } from 'lucide-react';
-import { useToast } from '@/core/hooks/use-toast';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@neup/core/hooks/useToast';
+import { Skeleton } from '@neup/components/ui/skeleton';
 import { downloadPdf } from '../../actions';
 
 interface GeneratedDocument {

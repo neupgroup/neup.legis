@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { Button } from '@neup/components/ui/button';
 import { FileQuestion } from 'lucide-react';
 
 export default function NotFound() {

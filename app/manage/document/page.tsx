@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@neup/components/ui/button';
+import { Card, CardContent } from '@neup/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@neup/components/ui/table';
+import { Badge } from '@neup/components/ui/badge';
 import { FilePlus, FileText, Pencil, Trash2, FileSignature } from 'lucide-react';
 import {
   AlertDialog,
@@ -17,8 +17,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { useToast } from '@/core/hooks/use-toast';
+} from "@neup/components/ui/alert-dialog"
+import { useToast } from '@neup/core/hooks/useToast';
 
 interface Template {
   id: string;

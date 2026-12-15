@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { prisma } from '@/core/database/prisma';
+import { prisma } from '@neup/core/database/prisma';
 import { format } from 'date-fns';
 import { FileText, Plus, ExternalLink, Calendar, AlertCircle } from 'lucide-react';
 import {
@@ -9,9 +9,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+} from '@neup/components/ui/table';
+import { Button } from '@neup/components/ui/button';
+import { Alert, AlertDescription, AlertTitle } from '@neup/components/ui/alert';
 
 export const dynamic = 'force-dynamic';
 

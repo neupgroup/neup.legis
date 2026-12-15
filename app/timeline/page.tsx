@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/core/utils";
+import { cn } from "@neup/core/utils";
 import { FileText, Gavel, Scale, FileCheck, FileWarning, Calendar, Briefcase, Mail } from "lucide-react";
 
 type TimelineEvent = {
