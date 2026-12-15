@@ -1,0 +1,359 @@
+'use client';
+
+// Objective: provide the requested Google Docs-style NeupLegis template editor with no app sidebars or separate edit/preview/save controls; keep the template title and autosave status in the header, and provide a scrollable stack of fixed-size A4 pages with continuous content flowing onto following pages, selectable text styles and sizes, rich-text formatting, reusable field insertion, tables, horizontal separators, and conditional sections. Keep the editor responsive and compatible with the existing template API and autosave flow.
+import * as React from 'react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, List, ListOrdered, Minus, Quote, Redo2, Table2, Underline, Undo2, Settings2 } from 'lucide-react';
+import { Button } from '@neup/components/ui/button';
+
+type RichEditorProps = { value: string; onChange: (value: string) => void };
+type PageLayout = { top: number; right: number; bottom: number; left: number; header: string; footer: string };
+const defaultLayout: PageLayout = { top: 96, right: 96, bottom: 96, left: 96, header: '', footer: '' };
+const allowedTags = new Set(['P', 'DIV', 'BR', 'HR', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'STRONG', 'B', 'EM', 'I', 'U', 'UL', 'OL', 'LI', 'SPAN', 'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
+
+// Reads editor-only layout metadata from the persisted document HTML.
+function readDocumentValue(value: string) {
+    const parsed = new DOMParser().parseFromString(value, 'text/html');
+    const metadata = parsed.body.querySelector<HTMLElement>('[data-document-layout]');
+    let layout = defaultLayout;
+    if (metadata) {
+        try { layout = { ...defaultLayout, ...JSON.parse(metadata.dataset.documentLayout ?? '{}') }; } catch { layout = defaultLayout; }
+        metadata.remove();
+    }
+    return { html: parsed.body.innerHTML, layout };
+}
+
+// Removes unsafe markup while retaining common document formatting.
+export function sanitizeTemplateHtml(value: string) {
+    const parsed = new DOMParser().parseFromString(value, 'text/html');
+    const cleanNode = (node: Node): Node | null => {
+        if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent ?? '');
+        if (!(node instanceof HTMLElement)) return null;
+        if (!allowedTags.has(node.tagName)) {
+            const fragment = document.createDocumentFragment();
+            node.childNodes.forEach((child) => { const cleaned = cleanNode(child); if (cleaned) fragment.appendChild(cleaned); });
+            return fragment;
+        }
+        const element = document.createElement(node.tagName.toLowerCase());
+        if (node.tagName === 'TABLE') element.setAttribute('class', 'template-table');
+        if (node.tagName === 'TH' || node.tagName === 'TD') element.setAttribute('class', 'template-cell');
+        if (node.hasAttribute('data-template-condition')) {
+            element.setAttribute('data-template-condition', (node.getAttribute('data-template-condition') ?? '').replace(/[^a-zA-Z0-9_-]/g, ''));
+            element.classList.add('template-condition');
+        }
+        if (node.hasAttribute('data-condition-marker')) element.setAttribute('data-condition-marker', node.getAttribute('data-condition-marker') === 'start' ? 'start' : 'end');
+        if (node.tagName === 'A' && /^(https?:|mailto:)/i.test(node.getAttribute('href') ?? '')) element.setAttribute('href', node.getAttribute('href') ?? '');
+        node.childNodes.forEach((child) => { const cleaned = cleanNode(child); if (cleaned) element.appendChild(cleaned); });
+        return element;
+    };
+    const output = document.createElement('div');
+    parsed.body.childNodes.forEach((node) => { const cleaned = cleanNode(node); if (cleaned) output.appendChild(cleaned); });
+    return output.innerHTML;
+}
+
+// Applies a formatting command while preserving the document selection.
+function applyEditorCommand(command: string, value?: string) { document.execCommand(command, false, value); }
+
+// Applies a paragraph style to the current document selection.
+function applyParagraphStyle(tag: 'P' | 'H1' | 'H2' | 'H3' | 'BLOCKQUOTE') { applyEditorCommand('formatBlock', tag); }
+
+// Shows document formatting controls and a paper-like editable canvas.
+export function DocumentRichEditor({ value, onChange }: RichEditorProps) {
+    const pagesRef = React.useRef<HTMLDivElement>(null);
+    const savedRangeRef = React.useRef<Range | null>(null);
+    const onChangeRef = React.useRef(onChange);
+    const [layout, setLayout] = React.useState<PageLayout>(defaultLayout);
+    const [layoutOpen, setLayoutOpen] = React.useState(false);
+    onChangeRef.current = onChange;
+    React.useEffect(() => {
+        const pages = pagesRef.current;
+        if (!pages || pages.dataset.initialized === 'true') return;
+        const firstPage = pages.querySelector<HTMLElement>('[data-page-content]');
+        if (firstPage) {
+            const documentValue = readDocumentValue(value);
+            setLayout(documentValue.layout);
+            firstPage.innerHTML = sanitizeTemplateHtml(documentValue.html);
+            if (firstPage.parentElement) applyPageLayout(firstPage.parentElement as HTMLElement, documentValue.layout);
+        }
+        pages.dataset.initialized = 'true';
+        const frame = window.requestAnimationFrame(() => {
+            paginateLoadedContent();
+            handleInput();
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [value]);
+
+    // Saves the page stack as one continuous HTML document.
+    function handleInput() {
+        if (!pagesRef.current) return;
+        const pages = Array.from(pagesRef.current.querySelectorAll<HTMLElement>('[data-page-content]'));
+        const metadata = document.createElement('div');
+        metadata.hidden = true;
+        metadata.setAttribute('data-document-layout', 'true');
+        metadata.dataset.documentLayout = JSON.stringify(layout);
+        onChangeRef.current(`${metadata.outerHTML}${pages.map((page) => page.innerHTML).filter((html) => html.trim()).join('')}`);
+    }
+
+    // Updates page layout settings and reflows content into the available writing area.
+    function updateLayout(key: keyof PageLayout, value: string | number) {
+        const nextLayout = { ...layout, [key]: value };
+        setLayout(nextLayout);
+        pagesRef.current?.querySelectorAll<HTMLElement>('.a4-document').forEach((page) => applyPageLayout(page, nextLayout));
+        window.requestAnimationFrame(() => {
+            pagesRef.current?.querySelectorAll<HTMLElement>('[data-page-content]').forEach(paginateAfterInput);
+            handleInput();
+        });
+    }
+
+    // Applies page margins and repeating header/footer previews to one page.
+    function applyPageLayout(page: HTMLElement, pageLayout: PageLayout) {
+        page.style.setProperty('--page-top', `${pageLayout.top}px`);
+        page.style.setProperty('--page-right', `${pageLayout.right}px`);
+        page.style.setProperty('--page-bottom', `${pageLayout.bottom}px`);
+        page.style.setProperty('--page-left', `${pageLayout.left}px`);
+        const cssText = (text: string) => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\A ')}'`;
+        page.style.setProperty('--header-text', cssText(pageLayout.header));
+        page.style.setProperty('--footer-text', cssText(pageLayout.footer));
+        page.style.setProperty('--header-visible', pageLayout.header ? 'block' : 'none');
+        page.style.setProperty('--footer-visible', pageLayout.footer ? 'block' : 'none');
+        const content = page.querySelector<HTMLElement>('[data-page-content]');
+        if (content) content.style.height = `${1123 - pageLayout.top - pageLayout.bottom}px`;
+    }
+
+    // Adds another editable A4 page after the supplied page.
+    function createNextPage(pageContent: HTMLElement) {
+        const page = document.createElement('section');
+        page.className = 'a4-document';
+        applyPageLayout(page, layout);
+        const content = document.createElement('div');
+        content.className = pageContent.className;
+        content.setAttribute('data-page-content', 'true');
+        content.setAttribute('contenteditable', 'true');
+        content.setAttribute('role', 'textbox');
+        content.setAttribute('aria-multiline', 'true');
+        page.appendChild(content);
+        pageContent.parentElement?.after(page);
+        return content;
+    }
+
+    // Moves complete blocks onto later pages until each loaded page fits its printable area.
+    function paginateLoadedContent() {
+        const pagesRoot = pagesRef.current;
+        if (!pagesRoot) return;
+        const pageContents = Array.from(pagesRoot.querySelectorAll<HTMLElement>('[data-page-content]'));
+        pageContents.forEach((pageContent) => {
+            let nextPage = pageContent.parentElement?.nextElementSibling?.querySelector<HTMLElement>('[data-page-content]') ?? null;
+            while (pageContent.scrollHeight > pageContent.clientHeight + 2 && pageContent.lastElementChild) {
+                nextPage ??= createNextPage(pageContent);
+                nextPage.insertBefore(pageContent.lastElementChild, nextPage.firstChild);
+            }
+        });
+        pagesRoot.querySelectorAll<HTMLElement>('.a4-document:empty').forEach((page) => page.remove());
+    }
+
+    // Splits overflowing page content at whole block boundaries and maintains a following page.
+    function paginateAfterInput(pageContent: HTMLElement) {
+        const pagesRoot = pagesRef.current;
+        if (!pagesRoot) return;
+        let nextPage = pageContent.parentElement?.nextElementSibling?.querySelector<HTMLElement>('[data-page-content]') ?? null;
+        while (pageContent.scrollHeight > pageContent.clientHeight + 2 && pageContent.lastElementChild) {
+            nextPage ??= createNextPage(pageContent);
+            nextPage.insertBefore(pageContent.lastElementChild, nextPage.firstChild);
+        }
+        let currentPage = nextPage;
+        while (currentPage && currentPage.scrollHeight > currentPage.clientHeight + 2 && currentPage.lastElementChild) {
+            const following = currentPage.parentElement?.nextElementSibling?.querySelector<HTMLElement>('[data-page-content]') ?? createNextPage(currentPage);
+            following.insertBefore(currentPage.lastElementChild, following.firstChild);
+            currentPage = following;
+        }
+        pagesRoot.querySelectorAll<HTMLElement>('.a4-document').forEach((page, index, allPages) => {
+            if (index > 0 && !page.querySelector('[data-page-content]')?.childNodes.length && index === allPages.length - 1) page.remove();
+        });
+    }
+
+    // Applies a formatting command to the saved document selection.
+    function runCommand(command: string, value?: string) {
+        restoreSelection();
+        applyEditorCommand(command, value);
+        saveSelection();
+        handleInput();
+    }
+
+    // Makes Enter start a new paragraph and Shift+Enter insert a line break.
+    function handleEditorKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        saveSelection();
+        if (event.shiftKey) {
+            runCommand('insertLineBreak');
+        } else {
+            runCommand('insertParagraph');
+        }
+        const page = (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-page-content]');
+        if (page) paginateAfterInput(page);
+        handleInput();
+    }
+
+    React.useEffect(() => {
+        pagesRef.current?.querySelectorAll<HTMLElement>('.a4-document').forEach((page) => applyPageLayout(page, layout));
+    }, [layout]);
+
+    // Stores the current selection so toolbar controls can act on it after focus changes.
+    function saveSelection() {
+        const selection = window.getSelection();
+        if (selection?.rangeCount && pagesRef.current?.contains(selection.anchorNode)) savedRangeRef.current = selection.getRangeAt(0).cloneRange();
+    }
+
+    // Restores the most recent selection inside the document canvas.
+    function restoreSelection() {
+        const selection = window.getSelection();
+        if (!selection || !savedRangeRef.current || !pagesRef.current?.contains(savedRangeRef.current.startContainer)) return;
+        selection.removeAllRanges();
+        selection.addRange(savedRangeRef.current);
+    }
+
+    // Focuses the page containing the last cursor before restoring a toolbar selection.
+    function focusSavedSelection() {
+        const page = savedRangeRef.current?.startContainer instanceof Element
+            ? savedRangeRef.current.startContainer.closest<HTMLElement>('[data-page-content]')
+            : savedRangeRef.current?.startContainer.parentElement?.closest<HTMLElement>('[data-page-content]');
+        (page ?? pagesRef.current?.querySelector<HTMLElement>('.a4-document:last-child [data-page-content]'))?.focus();
+        restoreSelection();
+    }
+
+    // Inserts a selected template field at the document cursor.
+    function insertFieldToken() {
+        const label = window.prompt('Field name (letters, numbers, underscores, or hyphens)', 'value');
+        if (!label) return;
+        const name = label.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^[_-]+|[_-]+$/g, '');
+        if (!name) return;
+        focusSavedSelection();
+        applyEditorCommand('insertText', `{{{${name}}}}`);
+        saveSelection();
+        handleInput();
+    }
+
+    // Inserts a basic table at the current cursor position.
+    function insertTable() {
+        const rows = Number(window.prompt('Number of rows (1–10)', '3'));
+        const columns = Number(window.prompt('Number of columns (1–8)', '3'));
+        if (!Number.isInteger(rows) || !Number.isInteger(columns) || rows < 1 || rows > 10 || columns < 1 || columns > 8) return;
+        const table = document.createElement('table');
+        table.className = 'template-table';
+        const body = document.createElement('tbody');
+        for (let rowIndex = 0; rowIndex < rows; rowIndex += 1) {
+            const row = document.createElement('tr');
+            for (let columnIndex = 0; columnIndex < columns; columnIndex += 1) {
+                const cell = document.createElement(rowIndex === 0 ? 'th' : 'td');
+                cell.className = 'template-cell';
+                cell.textContent = rowIndex === 0 ? `Header ${columnIndex + 1}` : 'Text';
+                row.appendChild(cell);
+            }
+            body.appendChild(row);
+        }
+        table.appendChild(body);
+        insertNodeAtCursor(table);
+        handleInput();
+    }
+
+    // Inserts a horizontal rule at the current cursor position.
+    function insertSeparator() {
+        insertNodeAtCursor(document.createElement('hr'));
+        handleInput();
+    }
+
+    // Adds a conditional block with editable condition and content markers.
+    function insertConditional() {
+        const condition = window.prompt('Condition field name', 'include_clause');
+        if (!condition) return;
+        const name = condition.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^[_-]+|[_-]+$/g, '');
+        if (!name) return;
+        const block = document.createElement('div');
+        block.setAttribute('data-template-condition', name);
+        block.className = 'template-condition';
+        const start = document.createElement('div');
+        start.setAttribute('data-condition-marker', 'start');
+        start.textContent = `If ${name.replace(/[_-]+/g, ' ')}:`;
+        const content = document.createElement('p');
+        content.textContent = 'Optional content here';
+        const end = document.createElement('div');
+        end.setAttribute('data-condition-marker', 'end');
+        end.textContent = 'End conditional section';
+        block.append(start, content, end);
+        insertNodeAtCursor(block);
+        handleInput();
+    }
+
+    // Inserts a node at the selection or appends it to the document when no selection exists.
+    function insertNodeAtCursor(node: Node) {
+        focusSavedSelection();
+        const selection = window.getSelection();
+        const range = selection?.rangeCount && pagesRef.current?.contains(selection.anchorNode) ? selection.getRangeAt(0) : savedRangeRef.current;
+        if (!range || !pagesRef.current?.contains(range.startContainer)) {
+            const lastPage = pagesRef.current?.querySelector<HTMLElement>('.a4-document:last-child [data-page-content]');
+            lastPage?.appendChild(node);
+            const endRange = document.createRange();
+            if (lastPage) {
+                endRange.selectNodeContents(lastPage);
+                endRange.collapse(false);
+                savedRangeRef.current = endRange;
+                const selection = window.getSelection();
+                selection?.removeAllRanges();
+                selection?.addRange(endRange);
+            }
+            return;
+        }
+        range.deleteContents();
+        range.insertNode(node);
+        range.setStartAfter(node);
+        range.collapse(true);
+        if (selection) {
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+        savedRangeRef.current = range.cloneRange();
+    }
+
+    const command = (label: string, icon: React.ReactNode, action: () => void) => <Button key={label} htmlType="button" type="ghost" variant="tertiary" size="icon" aria-label={label} title={label} onMouseDown={(event) => event.preventDefault()} onClick={action}>{icon}</Button>;
+    return <main className="flex min-w-0 flex-1 flex-col">
+        <A4PageStyles />
+        <div className="flex min-h-[70px] flex-wrap items-center gap-1 border-b bg-background px-4" role="toolbar" aria-label="Document formatting">
+            {command('Undo', <Undo2 className="h-4 w-4" />, () => runCommand('undo'))}{command('Redo', <Redo2 className="h-4 w-4" />, () => runCommand('redo'))}<span className="mx-2 h-7 w-px bg-border" />
+            <label className="flex items-center gap-2 px-2 text-sm">Style<select aria-label="Paragraph style" className="max-w-28 bg-transparent py-2" defaultValue="P" onMouseDown={() => saveSelection()} onChange={(event) => { restoreSelection(); applyParagraphStyle(event.target.value as 'P' | 'H1' | 'H2' | 'H3' | 'BLOCKQUOTE'); saveSelection(); handleInput(); }}><option value="P">Normal text</option><option value="H1">Heading 1</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="BLOCKQUOTE">Quote</option></select></label><label className="flex items-center gap-2 px-2 text-sm">Size<select aria-label="Text size" className="w-16 bg-transparent py-2" defaultValue="3" onMouseDown={() => saveSelection()} onChange={(event) => { runCommand('fontSize', event.target.value); }}><option value="2">10</option><option value="3">12</option><option value="4">14</option><option value="5">18</option><option value="6">24</option><option value="7">36</option></select></label><span className="mx-2 h-7 w-px bg-border" />
+            {command('Bold', <Bold className="h-4 w-4" />, () => runCommand('bold'))}{command('Italic', <Italic className="h-4 w-4" />, () => runCommand('italic'))}{command('Underline', <Underline className="h-4 w-4" />, () => runCommand('underline'))}<span className="mx-2 h-7 w-px bg-border" />
+            {command('Align left', <AlignLeft className="h-4 w-4" />, () => runCommand('justifyLeft'))}{command('Align center', <AlignCenter className="h-4 w-4" />, () => runCommand('justifyCenter'))}{command('Align right', <AlignRight className="h-4 w-4" />, () => runCommand('justifyRight'))}{command('Bulleted list', <List className="h-4 w-4" />, () => runCommand('insertUnorderedList'))}{command('Numbered list', <ListOrdered className="h-4 w-4" />, () => runCommand('insertOrderedList'))}{command('Quote', <Quote className="h-4 w-4" />, () => runCommand('formatBlock', 'BLOCKQUOTE'))}
+            {command('Insert table', <Table2 className="h-4 w-4" />, insertTable)}{command('Insert separator', <Minus className="h-4 w-4" />, insertSeparator)}
+            <Button htmlType="button" type="outlined" variant="primary" size="sm" onMouseDown={(event) => event.preventDefault()} onClick={() => setLayoutOpen((open) => !open)}><Settings2 className="mr-1 h-4 w-4" />Page setup</Button>
+            <Button htmlType="button" type="outlined" variant="primary" size="sm" onMouseDown={(event) => event.preventDefault()} onClick={insertConditional}>If…</Button>
+            <span className="mx-2 h-7 w-px bg-border" /><Button htmlType="button" type="outlined" variant="primary" size="sm" onMouseDown={(event) => event.preventDefault()} onClick={insertFieldToken}>{'{{}}'} Insert field</Button>
+        </div>
+        {layoutOpen && <section aria-label="Page layout settings" className="grid grid-cols-2 gap-3 border-b bg-background px-4 py-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+            {(['top', 'right', 'bottom', 'left'] as const).map((side) => <label key={side} className="flex flex-col gap-1 capitalize">{side} margin (px)<input type="number" min="24" max="220" value={layout[side]} onChange={(event) => updateLayout(side, Math.min(220, Math.max(24, Number(event.target.value))))} className="h-9 rounded-md border bg-background px-2" /></label>)}
+            <label className="flex flex-col gap-1">Header<input value={layout.header} maxLength={160} placeholder="Text repeated at top" onChange={(event) => updateLayout('header', event.target.value)} className="h-9 rounded-md border bg-background px-2" /></label>
+            <label className="flex flex-col gap-1">Footer<input value={layout.footer} maxLength={160} placeholder="Text repeated at bottom" onChange={(event) => updateLayout('footer', event.target.value)} className="h-9 rounded-md border bg-background px-2" /></label>
+        </section>}
+        <div className="document-scroll-region min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#f5f5f2] px-4 py-7 dark:bg-muted/30 md:px-8">
+            <div ref={pagesRef} className="a4-document-stack mx-auto" onInput={(event) => { const page = (event.target as HTMLElement).closest<HTMLElement>('[data-page-content]'); if (page) paginateAfterInput(page); handleInput(); }} onKeyDown={(event) => handleEditorKeyDown(event)} onKeyUp={saveSelection} onMouseUp={saveSelection}>
+                <section className="a4-document"><div data-page-content="true" contentEditable suppressContentEditableWarning role="textbox" aria-label="Template document content" aria-multiline="true" className="a4-document-content whitespace-normal font-serif text-[17px] leading-[1.75] outline-none empty:before:text-muted-foreground empty:before:content-['Start_writing_your_document…'] [&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_h1]:my-5 [&_h1]:text-4xl [&_h1]:font-bold [&_h2]:my-4 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:my-3 [&_h3]:text-xl [&_hr]:my-8 [&_hr]:border-t-2 [&_li]:ml-6 [&_ol]:list-decimal [&_p]:my-3 [&_table]:my-5 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:bg-muted/70 [&_th]:p-2 [&_td]:p-2 [&_td]:border [&_[data-template-condition]]:my-4 [&_[data-template-condition]]:border-l-2 [&_[data-template-condition]]:border-[#777a25] [&_[data-template-condition]]:bg-[#f7f8ee] [&_[data-template-condition]]:px-4 [&_[data-template-condition]]:py-2 [&_ul]:list-disc" /></section>
+            </div>
+        </div>
+    </main>;
+}
+
+// Defines fixed A4 page sizing and print page breaks for the document surface.
+const pageStyles = `
+    .document-scroll-region { display: block; height: 0; }
+    .a4-document-stack { display: flex; width: 100%; min-height: max-content; flex-direction: column; align-items: center; gap: 28px; padding-bottom: 28px; }
+    .a4-document { position: relative; width: 794px; max-width: 100%; height: 1123px; flex: none; box-sizing: border-box; background: white; padding: var(--page-top, 96px) var(--page-right, 96px) var(--page-bottom, 96px) var(--page-left, 96px); box-shadow: 0 2px 16px rgba(0,0,0,.12); outline: 1px solid rgba(0,0,0,.05); }
+    .a4-document::before { content: var(--header-text, ''); display: var(--header-visible, none); position: absolute; top: 28px; left: var(--page-left, 96px); right: var(--page-right, 96px); color: #666; font: 12px sans-serif; white-space: pre-wrap; }
+    .a4-document::after { content: var(--footer-text, ''); display: var(--footer-visible, none); position: absolute; bottom: 28px; left: var(--page-left, 96px); right: var(--page-right, 96px); color: #666; font: 12px sans-serif; white-space: pre-wrap; }
+    .a4-document-content { box-sizing: border-box; height: 931px; overflow: hidden; }
+    @media (max-width: 793px) { .a4-document { width: 100%; } }
+    @media print {
+        .a4-document { width: 210mm; height: 297mm; padding: 25mm; box-shadow: none; }
+        .a4-document-content { height: 247mm; }
+    }
+`;
+
+// Adds the A4 page rules to this editor instance.
+function A4PageStyles() { return <style>{pageStyles}</style>; }
+

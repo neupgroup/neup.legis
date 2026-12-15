@@ -1,11 +1,16 @@
 
+"use client";
+
 import { HeaderAddSidebarFullScreenV1 } from '@neup/components/layout/header.addSidebar.fullScreen.v1';
 import { SidebarNav } from "./sidebar-nav";
 import { Landmark } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from 'next/navigation';
 
 // Provide the app branding, navigation, and profile destination to the shared workspace shell.
 export function MainLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  if (/^\/templates\/[^/]+\/edit\/?$/.test(pathname)) return <>{children}</>;
   const navigation = <SidebarNav />;
 
   return (

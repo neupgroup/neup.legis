@@ -24,7 +24,8 @@ export default function CreateTemplateForm() {
         setError('');
 
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_APP_BASEPATH ?? ''}/api/templates`, {
+            const appBasePath = process.env.NEXT_PUBLIC_APP_BASEPATH ?? '/legis';
+            const response = await fetch(`${appBasePath}/api/templates`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ title, description }),
@@ -44,7 +45,7 @@ export default function CreateTemplateForm() {
     return (
         <div className="space-y-6 p-4 md:p-6">
             <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" asChild>
+                <Button type="ghost" variant="tertiary" size="icon" asChild>
                     <Link href="/templates">
                         <ArrowLeft className="h-4 w-4" />
                     </Link>
@@ -71,7 +72,7 @@ export default function CreateTemplateForm() {
                     </div>
                     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                     <div className="flex justify-end">
-                        <Button type="submit" disabled={isSubmitting || !title.trim() || !description.trim()}>
+                        <Button htmlType="submit" disabled={isSubmitting || !title.trim() || !description.trim()}>
                             {isSubmitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
                             {isSubmitting ? 'Creating…' : 'Create template'}
                         </Button>
