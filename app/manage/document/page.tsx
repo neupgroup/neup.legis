@@ -22,9 +22,10 @@ import { useToast } from '@neup/core/hooks/useToast';
 
 interface Template {
   id: string;
+  slug: string;
   title: string;
-  language: string;
-  aiRequired: boolean;
+  description: string;
+  fields: unknown;
 }
 
 export default function ManageDocumentsPage() {
@@ -39,9 +40,10 @@ export default function ManageDocumentsPage() {
         if (json.success) {
           const templatesData = json.data.map((t: any) => ({
             id: t.id,
+            slug: t.slug,
             title: t.title,
-            language: t.language || 'English',
-            aiRequired: t.aiRequired || false,
+            description: t.description || '',
+            fields: t.fields,
           }));
           setTemplates(templatesData);
         }
@@ -87,8 +89,8 @@ export default function ManageDocumentsPage() {
                 <TableHeader>
                     <TableRow>
                         <TableHead>Title</TableHead>
-                        <TableHead>Language</TableHead>
-                        <TableHead>AI Required</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Fields</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -99,22 +101,20 @@ export default function ManageDocumentsPage() {
                                 <FileText className="w-5 h-5 text-muted-foreground"/>
                                 {template.title}
                             </TableCell>
-                            <TableCell>{template.language}</TableCell>
+                            <TableCell>{template.description}</TableCell>
                             <TableCell>
-                                <Badge variant={template.aiRequired ? "default" : "secondary"}>
-                                    {template.aiRequired ? "Yes" : "No"}
-                                </Badge>
+                                <Badge variant="secondary">{Array.isArray(template.fields) ? template.fields.length : 0}</Badge>
                             </TableCell>
                             <TableCell className="text-right">
                                 <div className="flex justify-end gap-1">
                                      <Button asChild variant="ghost" size="icon">
-                                        <Link href={`/manage/document/${template.id}/format`} title="Edit Format">
+                                        <Link href={`/templates/${template.slug}--${template.id}/edit`} title="Edit Template">
                                             <FileSignature className="h-4 w-4" />
                                             <span className="sr-only">Edit Format</span>
                                         </Link>
                                     </Button>
                                     <Button asChild variant="ghost" size="icon">
-                                        <Link href={`/manage/document/${template.id}`} title="Edit General Info">
+                                        <Link href={`/templates/${template.slug}--${template.id}/edit`} title="Edit Template Details">
                                             <Pencil className="h-4 w-4" />
                                             <span className="sr-only">Edit</span>
                                         </Link>

@@ -1,21 +1,23 @@
-"use client";
-
 import Link from 'next/link';
+import { prisma } from '@neup/core/database/prisma';
 import { Button } from '@neup/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup/components/ui/card';
+import { CardGroup, CardGroupItem } from '@/components/ui/card-group';
 import { Plus, FileText, Search } from 'lucide-react';
 import { Input } from '@neup/components/ui/input';
 
-const templates = [
-    { id: 1, title: 'Non-Disclosure Agreement', category: 'Corporate', description: 'Standard NDA for business discussions.' },
-    { id: 2, title: 'Employment Contract', category: 'HR', description: 'Full-time employment agreement template.' },
-    { id: 3, title: 'Lease Agreement', category: 'Real Estate', description: 'Residential property lease agreement.' },
-    { id: 4, title: 'Service Agreement', category: 'Services', description: 'General contract for service providers.' },
-    { id: 5, title: 'Privacy Policy', category: 'Legal', description: 'Website privacy policy compliant with GDPR.' },
-    { id: 6, title: 'Terms of Use', category: 'Legal', description: 'Standard terms of use for web applications.' },
-];
+// Loads saved templates for display in the template library.
+async function getTemplates() {
+    try {
+        return await prisma.template.findMany({ orderBy: { createdOn: 'desc' } });
+    } catch (error) {
+        console.error('Failed to load templates:', error);
+        return [];
+    }
+}
 
-export default function TemplatesPage() {
+// Renders the template library with cards linked to their editor.
+export default async function TemplatesPage() {
+    const templates = await getTemplates();
     return (
         <div className="p-4 md:p-6 space-y-6">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -23,49 +25,53 @@ export default function TemplatesPage() {
                     <h1 className="text-3xl font-bold font-headline">Templates</h1>
                     <p className="text-muted-foreground mt-2">Browse and use legal templates for your documents.</p>
                 </div>
-                <div className="flex items-center gap-2">
-                    <div className="relative w-full md:w-64">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            type="search"
-                            placeholder="Search templates..."
-                            className="w-full bg-background pl-8"
-                        />
-                    </div>
-                    <Button asChild>
-                        <Link href="/templates/create">
-                            <Plus className="mr-2 h-4 w-4" />
-                            Create Template
-                        </Link>
-                    </Button>
+                <div className="relative w-full md:w-64">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        type="search"
+                        placeholder="Search templates..."
+                        className="w-full bg-background pl-8"
+                    />
                 </div>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <CardGroup>
+                <CardGroupItem className="group p-0">
+                    <Link
+                        href="/templates/create"
+                        className="flex min-h-24 w-full items-center gap-4 rounded-[inherit] p-4 outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <div className="shrink-0 rounded-lg bg-primary/10 p-2 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                            <Plus className="h-6 w-6" />
+                        </div>
+                        <div>
+                            <h2 className="text-lg font-semibold transition-colors group-hover:text-primary">Create Template</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">Add a new reusable legal document template.</p>
+                        </div>
+                    </Link>
+                </CardGroupItem>
                 {templates.map((template) => (
-                    <Card key={template.id} className="group hover:shadow-md transition-all cursor-pointer border-muted bg-card">
-                        <CardHeader>
-                            <div className="flex items-start justify-between">
-                                <div className="p-2 bg-primary/10 rounded-lg text-primary mb-2">
+                    <CardGroupItem key={template.id} className="group p-0">
+                        <Link
+                            href={`/templates/${template.slug}--${template.id}/edit`}
+                            className="flex min-h-24 w-full flex-col gap-4 rounded-[inherit] p-4 outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring md:flex-row md:items-center md:justify-between"
+                        >
+                            <div className="flex min-w-0 items-start gap-4">
+                                <div className="shrink-0 rounded-lg bg-primary/10 p-2 text-primary">
                                     <FileText className="h-6 w-6" />
                                 </div>
-                                <span className="text-xs font-medium px-2 py-1 bg-muted rounded-full text-muted-foreground">
-                                    {template.category}
-                                </span>
+                                <div className="min-w-0">
+                                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                                        <h2 className="text-lg font-semibold transition-colors group-hover:text-primary">{template.title}</h2>
+                                        <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">Template</span>
+                                    </div>
+                                    <p className="line-clamp-2 text-sm text-muted-foreground">{template.description}</p>
+                                </div>
                             </div>
-                            <CardTitle className="text-lg group-hover:text-primary transition-colors">{template.title}</CardTitle>
-                            <CardDescription className="line-clamp-2">
-                                {template.description}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Button variant="outline" className="w-full" asChild>
-                                <Link href={`/templates/${template.id}`}>Use Template</Link>
-                            </Button>
-                        </CardContent>
-                    </Card>
+                        </Link>
+                    </CardGroupItem>
                 ))}
-            </div>
+            </CardGroup>
         </div>
     );
 }

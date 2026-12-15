@@ -1,5 +1,5 @@
 import { Button } from '@neup/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup/components/ui/card';
+import { CardGroup, CardGroupItem } from '@/components/ui/card-group';
 import { Bot, FileText, Gavel, Users, BookOpen, FilePlus, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -52,17 +52,17 @@ export default function Home() {
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 w-full max-w-6xl">
+      <CardGroup className="max-w-6xl">
         {features.map((feature) => (
-          <Card key={feature.title} className="flex flex-col hover:shadow-lg transition-shadow duration-300">
-            <CardHeader className="flex flex-row items-center gap-4 pb-4">
+          <CardGroupItem key={feature.title} className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-4">
               {feature.icon}
-              <CardTitle className="font-headline text-xl">{feature.title}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex-grow">
-              <CardDescription>{feature.description}</CardDescription>
-            </CardContent>
-            <div className="p-6 pt-0">
+              <div>
+                <h2 className="font-headline text-xl font-semibold">{feature.title}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{feature.description}</p>
+              </div>
+            </div>
+            <div className="shrink-0 md:w-56">
               <Button asChild className="w-full" variant="outline">
                 <Link href={feature.href}>
                   Go to {feature.title}
@@ -70,9 +70,9 @@ export default function Home() {
                 </Link>
               </Button>
             </div>
-          </Card>
+          </CardGroupItem>
         ))}
-      </div>
+      </CardGroup>
     </div>
   );
 }

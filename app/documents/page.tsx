@@ -12,6 +12,7 @@ import {
 } from '@neup/components/ui/table';
 import { Button } from '@neup/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@neup/components/ui/alert';
+import { CardGroup, CardGroupItem } from '@/components/ui/card-group';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,8 +52,10 @@ export default async function DocumentsPage() {
         </div>
       </div>
 
+      <CardGroup>
       {error && (
-        <Alert variant="destructive">
+        <CardGroupItem className="p-0">
+          <Alert variant="destructive" className="rounded-[inherit] border-0">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
           <AlertDescription>
@@ -61,10 +64,11 @@ export default async function DocumentsPage() {
               Note: If this says "Cannot read properties of undefined", you MUST restart your server.
             </div>
           </AlertDescription>
-        </Alert>
+          </Alert>
+        </CardGroupItem>
       )}
 
-      <div className="rounded-md border bg-card">
+      <CardGroupItem className="overflow-hidden p-0">
         <Table>
           <TableHeader>
             <TableRow>
@@ -115,7 +119,8 @@ export default async function DocumentsPage() {
             )}
           </TableBody>
         </Table>
-      </div>
+      </CardGroupItem>
+      </CardGroup>
     </div>
   );
 }

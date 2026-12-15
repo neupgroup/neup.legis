@@ -22,11 +22,7 @@ export default function NewDocumentPage() {
 
         const newTemplate = {
             title: data.title,
-            language: data.language,
             description: data.description,
-            notes: data.notes,
-            aiRequired: data.aiRequired === 'on',
-            format: '<h1>New Document Template</h1><p>Start writing your document here...</p><p>{{ai.intervene}}</p>',
         };
 
         try {
@@ -38,7 +34,7 @@ export default function NewDocumentPage() {
             const json = await res.json();
             if (json.success) {
                 toast({ title: "Success", description: "New template created successfully." });
-                router.push(`/manage/document/${json.data.id}`);
+                router.push(`/templates/${json.data.slug}/edit`);
             } else {
                 toast({ variant: "destructive", title: "Error", description: json.message || "Failed to create new template." });
             }

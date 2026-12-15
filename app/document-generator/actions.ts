@@ -41,10 +41,10 @@ export async function handleGenerateDocument(
   try {
       const template = await prisma.template.findUnique({
           where: { id: templateId },
-          select: { title: true, format: true, aiRequired: true },
+          select: { title: true, body: true },
       });
       if (template) {
-          templateData = { title: template.title, format: template.format || '', aiRequired: template.aiRequired };
+          templateData = { title: template.title, format: template.body, aiRequired: false };
       } else {
           return { error: 'Invalid form data.', message: 'Selected template not found.' };
       }

@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@neup/core/database/prisma';
+import { randomUUID } from 'node:crypto';
+
+// Converts a template title into a lowercase hyphen-separated slug.
+function createTemplateSlug(title: string) {
+  return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'template';
+}
 
 export async function GET() {
   try {
     const templates = await prisma.template.findMany({
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdOn: 'desc' },
     });
     return NextResponse.json({ success: true, data: templates });
   } catch (error) {
@@ -19,17 +25,26 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    if (!title || !description) {
+      return NextResponse.json(
+        { success: false, message: 'Template name and description are required.' },
+        { status: 400 }
+      );
+    }
+
+    const id = randomUUID();
+    const slug = `${createTemplateSlug(title)}-${id.slice(0, 8)}`;
     const template = await prisma.template.create({
       data: {
-        title: body.title,
-        description: body.description,
-        language: body.language,
-        aiRequired: body.aiRequired || false,
-        format: body.format,
-        notes: body.notes,
+        id,
+        slug,
+        title,
+        description,
       },
     });
-    return NextResponse.json({ success: true, data: template });
+    return NextResponse.json({ success: true, data: { slug: `${template.slug}--${template.id}` } }, { status: 201 });
   } catch (error) {
     console.error('Error creating template:', error);
     return NextResponse.json(

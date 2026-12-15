@@ -18,15 +18,14 @@ model DriveItem {
 }
 
 model Template {
-  id          String   @id @default(uuid())
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug        String   @unique
   title       String
   description String?
-  language    String?  @default("English")
-  aiRequired  Boolean  @default(false)
-  format      String?
-  notes       String?
-  createdAt   DateTime @default(now()) @db.Timestamp
-  updatedAt   DateTime @updatedAt @db.Timestamp
+  fields      Json     @default("{}") @db.JsonB
+  body        String   @default("")
+  createdOn   DateTime @default(now()) @map("created_on") @db.Timestamp
+  updatedOn   DateTime @updatedAt @map("updated_on") @db.Timestamp
 
   @@map("templates")
 }

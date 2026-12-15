@@ -1,0 +1,47 @@
+Table: drive_items, Model: DriveItem
+Fields:
+> id: uuid, primary key, default: gen_random_uuid();
+> title: text;
+> category: text;
+> status: text, default: Placeholder;
+> createdAt: timestamp, default: CURRENT_TIMESTAMP;
+> updatedAt: timestamp;
+
+Table: templates, Model: Template
+Fields:
+> id: uuid, primary key, default: gen_random_uuid();
+> slug: text, unique, lowercase letters/numbers/hyphens only;
+> title: text;
+> description: text, nullable;
+> fields: jsonb, default: {};
+> body: text, default: empty string;
+> created_on: timestamp, default: CURRENT_TIMESTAMP;
+> updated_on: timestamp;
+
+Table: generated_documents, Model: GeneratedDocument
+Fields:
+> id: text, primary key;
+> title: text;
+> templateId: text;
+> htmlContent: text, nullable;
+> status: text, default: draft;
+> formData: jsonb, nullable;
+> createdAt: timestamp, default: CURRENT_TIMESTAMP;
+> updatedAt: timestamp;
+
+Table: documents, Model: Document
+Fields:
+> id: text, primary key;
+> name: text;
+> date: timestamp;
+> url: text;
+> uploadedBy: text;
+> meta: jsonb, nullable;
+> uploadedOn: timestamp, default: CURRENT_TIMESTAMP;
+
+Table: error_logs, Model: ErrorLog
+Fields:
+> id: text, primary key;
+> message: text;
+> context: jsonb, nullable;
+> createdAt: timestamp, default: CURRENT_TIMESTAMP;
