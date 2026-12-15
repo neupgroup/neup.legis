@@ -1,8 +1,5 @@
 "use client";
 
-import {
-  SidebarMenuButton,
-} from '@neup/components/ui/sidebar';
 import { Home, Bot, FileText, Users, BookOpen, FilePlus, ShieldAlert, FolderKanban, Calendar, ShoppingBag, Briefcase, Gavel, Book, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -38,122 +35,33 @@ const accountNavItems = [
 
 export function SidebarNav() {
   const pathname = usePathname();
+  const isActive = (href: string) => href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+  const groups = [
+    { links: topNavItems },
+    { label: 'Marketplace', links: marketplaceNavItems },
+    { label: 'Knowledge Base', links: knowledgeNavItems },
+    { label: 'Root', links: rootNavItems },
+    { label: 'Account', links: accountNavItems },
+  ];
 
   return (
-    <div className="w-full overflow-y-auto">
-      <section className="p-2">
-        <div>
-          <nav className="grid gap-1">
-            {topNavItems.map((item) => (
-              <div key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)}
-                  tooltip={item.label}
-                  size="lg"
-                >
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </div>
-            ))}
-          </nav>
+    <nav aria-label="Main navigation" className="space-y-1 py-4">
+      {groups.map((group) => (
+        <div key={group.label ?? 'primary'} className="space-y-1">
+          {group.label && <p className="px-3 pt-4 text-xs font-semibold uppercase text-muted-foreground">{group.label}</p>}
+          {group.links.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActive(href) ? 'page' : undefined}
+              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted ${isActive(href) ? 'bg-primary/15 font-semibold text-primary' : ''}`}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {label}
+            </Link>
+          ))}
         </div>
-      </section>
-
-      <section className="p-2">
-        <h2 className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Marketplace</h2>
-        <div>
-          <nav className="grid gap-1">
-            {marketplaceNavItems.map((item) => (
-              <div key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname.startsWith(item.href)}
-                  tooltip={item.label}
-                  size="lg"
-                >
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </div>
-            ))}
-          </nav>
-        </div>
-      </section>
-
-      <section className="p-2">
-        <h2 className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Knowledge Base</h2>
-        <div>
-          <nav className="grid gap-1">
-            {knowledgeNavItems.map((item) => (
-              <div key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname.startsWith(item.href)}
-                  tooltip={item.label}
-                  size="lg"
-                >
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </div>
-            ))}
-          </nav>
-        </div>
-      </section>
-
-      <section className="p-2">
-        <h2 className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Root</h2>
-        <div>
-          <nav className="grid gap-1">
-            {rootNavItems.map((item) => (
-              <div key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname.startsWith(item.href)}
-                  tooltip={item.label}
-                  size="lg"
-                >
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </div>
-            ))}
-          </nav>
-        </div>
-      </section>
-
-      <section className="p-2">
-        <h2 className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Account</h2>
-        <div>
-          <nav className="grid gap-1">
-            {accountNavItems.map((item) => (
-              <div key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname.startsWith(item.href)}
-                  tooltip={item.label}
-                  size="lg"
-                >
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </div>
-            ))}
-          </nav>
-        </div>
-      </section>
-    </div>
+      ))}
+    </nav>
   );
 }

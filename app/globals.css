@@ -22,20 +22,19 @@ body {
   }
 
   :root {
-    --background: 0 0% 95%;
-    /* #F2F2F2 */
-    --foreground: 210 20% 10%;
+    --background: 60 13% 95.5%;
+    /* Matches Neup.Cloud's primary-50 surface. */
+    --foreground: 60 100% 2.5%;
     --card: 0 0% 100%;
     --card-foreground: 210 20% 10%;
     --popover: 0 0% 100%;
     --popover-foreground: 210 20% 10%;
-    --primary: 210 20% 40%;
-    /* #4A6572 */
-    --primary-foreground: 0 0% 98%;
+    --primary: 60 100% 10%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 0 0% 90%;
     --secondary-foreground: 210 20% 10%;
-    --muted: 0 0% 90%;
-    --muted-foreground: 0 0% 45.1%;
+    --muted: 60 10.6% 91.2%;
+    --muted-foreground: 60 18.5% 37.1%;
     --accent: 39 70% 50%;
     /* #CBB26A */
     --accent-foreground: 210 20% 10%;
@@ -49,9 +48,9 @@ body {
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --radius: 1.25rem;
+    --sidebar-background: 60 13% 95.5%;
+    --sidebar-foreground: 60 100% 2.5%;
     --sidebar-primary: 240 5.9% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
     --sidebar-accent: 240 4.8% 92%;
@@ -62,18 +61,19 @@ body {
   }
 
   .dark {
-    --background: 210 20% 10%;
-    --foreground: 0 0% 95%;
+    --background: 60 39.3% 14.5%;
+    /* Matches Neup.Cloud's primary-950 dark surface. */
+    --foreground: 60 13% 95.5%;
     --card: 210 20% 15%;
     --card-foreground: 0 0% 95%;
     --popover: 210 20% 10%;
     --popover-foreground: 0 0% 95%;
-    --primary: 210 20% 50%;
-    --primary-foreground: 210 20% 10%;
+    --primary: 60 100% 10%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 210 20% 20%;
     --secondary-foreground: 0 0% 95%;
-    --muted: 210 20% 20%;
-    --muted-foreground: 0 0% 63.9%;
+    --muted: 60 46.4% 19%;
+    --muted-foreground: 60 12.9% 73.1%;
     --accent: 39 70% 60%;
     --accent-foreground: 210 20% 10%;
     --destructive: 0 62.8% 30.6%;
@@ -81,8 +81,9 @@ body {
     --border: 210 20% 20%;
     --input: 210 20% 20%;
     --ring: 210 20% 50%;
-    --sidebar-background: 210 20% 10%;
-    --sidebar-foreground: 0 0% 95%;
+    --radius: 0.5rem;
+    --sidebar-background: 60 39.3% 14.5%;
+    --sidebar-foreground: 60 13% 95.5%;
     --sidebar-primary: 39 70% 60%;
     --sidebar-primary-foreground: 210 20% 10%;
     --sidebar-accent: 210 20% 15%;
@@ -138,4 +139,18 @@ body {
     --tw-prose-th-borders: hsl(var(--border));
     --tw-prose-td-borders: hsl(var(--border));
   }
+}
+
+/* Keep page headings and their descriptions consistent with Neup.Cloud. */
+main h1:not(.prose h1) {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.875rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 2.25rem;
+}
+
+main h1:not(.prose h1) + p {
+  color: hsl(var(--muted-foreground));
+  font-size: 1.125rem;
 }

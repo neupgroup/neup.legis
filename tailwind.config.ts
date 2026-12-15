@@ -7,6 +7,7 @@ const config = {
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './core/**/*.{js,ts,jsx,tsx,mdx}',
     './logica/**/*.{js,ts,jsx,tsx,mdx}',
+    './@neup/components/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
     container: {
