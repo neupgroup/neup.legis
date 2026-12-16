@@ -18,7 +18,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
       brand={
         <Link href="/" className="flex items-center gap-2 font-headline text-lg font-bold">
           <Landmark className="h-6 w-6 text-primary" aria-hidden="true" />
-          <span>NeupLegis</span>
+          <span>Neup.Legis</span>
         </Link>
       }
       profileHref="/profile"

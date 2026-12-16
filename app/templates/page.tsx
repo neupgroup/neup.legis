@@ -15,7 +15,7 @@ async function getTemplates() {
     }
 }
 
-// Renders the template library with cards linked to their editor.
+// Renders the template library with cards that open document generation.
 export default async function TemplatesPage() {
     const templates = await getTemplates();
     return (
@@ -53,7 +53,7 @@ export default async function TemplatesPage() {
                 {templates.map((template) => (
                     <CardGroupItem key={template.id} className="group p-0">
                         <Link
-                            href={`/templates/${template.slug}--${template.id}/edit`}
+                            href={`/templates/${template.slug}--${template.id}`}
                             className="flex min-h-24 w-full flex-col gap-4 rounded-[inherit] p-4 outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring md:flex-row md:items-center md:justify-between"
                         >
                             <div className="flex min-w-0 items-start gap-4">
@@ -65,7 +65,7 @@ export default async function TemplatesPage() {
                                         <h2 className="text-lg font-semibold transition-colors group-hover:text-primary">{template.title}</h2>
                                         <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">Template</span>
                                     </div>
-                                    <p className="line-clamp-2 text-sm text-muted-foreground">{template.description}</p>
+                                    <p className="line-clamp-2 text-sm text-muted-foreground">{template.description || 'Generate a legal document from this template.'}</p>
                                 </div>
                             </div>
                         </Link>

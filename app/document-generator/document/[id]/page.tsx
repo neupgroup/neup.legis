@@ -8,7 +8,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup
 import { ChevronLeft, Download, Loader2 } from 'lucide-react';
 import { useToast } from '@neup/core/hooks/useToast';
 import { Skeleton } from '@neup/components/ui/skeleton';
-import { downloadPdf } from '../../actions';
 
 interface GeneratedDocument {
     id: string;
@@ -50,13 +49,22 @@ export default function ViewDocumentPage(props: { params: Promise<{ id: string }
         if (!document?.htmlContent) return;
         setDownloading(true);
         try {
-            const base64Pdf = await downloadPdf(document.htmlContent);
+            const basePath = process.env.NEXT_PUBLIC_APP_BASEPATH ?? '/legis';
+            const response = await fetch(`${basePath}/api/generated-documents/pdf`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ htmlContent: document.htmlContent }),
+            });
+            if (!response.ok) throw new Error('Could not generate the PDF.');
+            const pdfBlob = await response.blob();
+            const pdfUrl = URL.createObjectURL(pdfBlob);
             const link = window.document.createElement("a");
-            link.href = `data:application/pdf;base64,${base64Pdf}`;
-            link.download = `${document.title.replace(/ /g, '_')}.pdf`;
+            link.href = pdfUrl;
+            link.download = `${document.title.replace(/[^a-z0-9]+/gi, '_')}.pdf`;
             link.click();
-        } catch (error: any) {
-            toast({ variant: "destructive", title: "Download Failed", description: error.message });
+            URL.revokeObjectURL(pdfUrl);
+        } catch (error) {
+            toast({ variant: "destructive", title: "Download Failed", description: error instanceof Error ? error.message : 'Could not generate the PDF.' });
         } finally {
             setDownloading(false);
         }

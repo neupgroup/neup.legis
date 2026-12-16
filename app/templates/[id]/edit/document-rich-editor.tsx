@@ -8,7 +8,7 @@ import { Button } from '@neup/components/ui/button';
 type RichEditorProps = { value: string; onChange: (value: string) => void };
 type PageLayout = { top: number; right: number; bottom: number; left: number; header: string; footer: string };
 const defaultLayout: PageLayout = { top: 96, right: 96, bottom: 96, left: 96, header: '', footer: '' };
-const allowedTags = new Set(['P', 'DIV', 'BR', 'HR', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'STRONG', 'B', 'EM', 'I', 'U', 'UL', 'OL', 'LI', 'SPAN', 'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
+const allowedTags = new Set(['P', 'DIV', 'BR', 'HR', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'STRONG', 'B', 'EM', 'I', 'U', 'FONT', 'UL', 'OL', 'LI', 'SPAN', 'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
 
 // Reads editor-only layout metadata from the persisted document HTML.
 function readDocumentValue(value: string) {
@@ -34,6 +34,15 @@ export function sanitizeTemplateHtml(value: string) {
             return fragment;
         }
         const element = document.createElement(node.tagName.toLowerCase());
+        if (node.tagName === 'FONT') {
+            const size = node.getAttribute('size');
+            if (size && /^[1-7]$/.test(size)) element.setAttribute('size', size);
+        }
+        if (node.tagName === 'SPAN' && node.hasAttribute('style')) {
+            const style = node.getAttribute('style') ?? '';
+            const safeStyle = style.split(';').map((declaration) => declaration.trim()).filter((declaration) => /^(font-size|letter-spacing|line-height|color|background-color|text-align|font-weight|font-style|text-decoration)\s*:\s*[#\w.,()%\s-]+$/i.test(declaration)).join('; ');
+            if (safeStyle) element.setAttribute('style', safeStyle);
+        }
         if (node.tagName === 'TABLE') element.setAttribute('class', 'template-table');
         if (node.tagName === 'TH' || node.tagName === 'TD') element.setAttribute('class', 'template-cell');
         if (node.hasAttribute('data-template-condition')) {
