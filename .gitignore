@@ -46,3 +46,7 @@ firestore-debug.log
 /src/generated/prisma
 
 certificates
+
+# neup.system
+@neup
+@neup/*
