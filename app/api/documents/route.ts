@@ -3,11 +3,13 @@ import { prisma } from '@neup/core/database/prisma';
 import { z } from 'zod';
 
 const createDocumentSchema = z.object({
-    name: z.string().min(1, 'Name is required'),
-    date: z.string().or(z.date()),
-    url: z.string().url('Invalid URL'),
-    uploadedBy: z.string().default('user-id-placeholder'),
-    meta: z.any(),
+    name: z.string().trim().min(1, 'Name is required').max(256),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date').optional().nullable(),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, 'Invalid time').optional().nullable(),
+    url: z.string().min(1).max(256),
+    createdBy: z.string().trim().min(1).default('system'),
+    details: z.unknown().optional(),
+    meta: z.unknown().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -18,10 +20,13 @@ export async function POST(request: NextRequest) {
         const document = await prisma.document.create({
             data: {
                 name: validatedData.name,
-                date: new Date(validatedData.date),
+                date: validatedData.date ? new Date(`${validatedData.date}T00:00:00.000Z`) : null,
+                time: validatedData.time ? new Date(`1970-01-01T${validatedData.time.length === 5 ? `${validatedData.time}:00` : validatedData.time}Z`) : null,
                 url: validatedData.url,
-                uploadedBy: validatedData.uploadedBy,
-                meta: validatedData.meta || [],
+                creationMethod: 'uploaded',
+                createdBy: validatedData.createdBy,
+                details: (validatedData.details ?? validatedData.meta ?? null) as any,
+                status: 'active',
             },
         });
 
@@ -51,7 +56,7 @@ export async function POST(request: NextRequest) {
 export async function GET() {
     try {
         const documents = await prisma.document.findMany({
-            orderBy: { uploadedOn: 'desc' },
+            orderBy: { createdOn: 'desc' },
         });
 
         return NextResponse.json({

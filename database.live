@@ -18,26 +18,18 @@ Fields:
 > created_on: timestamp, default: CURRENT_TIMESTAMP;
 > updated_on: timestamp;
 
-Table: generated_documents, Model: GeneratedDocument
-Fields:
-> id: text, primary key;
-> title: text;
-> templateId: text;
-> htmlContent: text, nullable;
-> status: text, default: draft;
-> formData: jsonb, nullable;
-> createdAt: timestamp, default: CURRENT_TIMESTAMP;
-> updatedAt: timestamp;
-
 Table: documents, Model: Document
 Fields:
-> id: text, primary key;
-> name: text;
-> date: timestamp;
-> url: text;
-> uploadedBy: text;
-> meta: jsonb, nullable;
-> uploadedOn: timestamp, default: CURRENT_TIMESTAMP;
+> id: uuid, primary key, default: gen_random_uuid();
+> name: varchar(256);
+> date: date, nullable;
+> time: time, nullable;
+> url: varchar(256);
+> creation_method: enum(generated, uploaded);
+> created_on: timestamp, default: CURRENT_TIMESTAMP;
+> created_by: text;
+> details: jsonb, nullable; generationData contains templateId, templateData, and htmlContent for generated documents;
+> status: enum(active, pending, trashed, deleted), default: active;
 
 Table: error_logs, Model: ErrorLog
 Fields:

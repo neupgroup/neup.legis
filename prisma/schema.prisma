@@ -30,29 +30,35 @@ model Template {
   @@map("templates")
 }
 
-model GeneratedDocument {
-  id         String   @id @default(uuid())
-  title      String
-  templateId String
-  htmlContent String?
-  status     String   @default("draft")
-  formData   Json?
-  createdAt  DateTime @default(now()) @db.Timestamp
-  updatedAt  DateTime @updatedAt @db.Timestamp
-
-  @@map("generated_documents")
-}
-
 model Document {
-  id         String   @id @default(uuid())
-  name       String
-  date       DateTime @db.Timestamp
-  url        String
-  uploadedBy String
-  meta       Json?
-  uploadedOn DateTime @default(now()) @db.Timestamp
+  id             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String                 @db.VarChar(256)
+  date           DateTime?              @db.Date
+  time           DateTime?              @db.Time(0)
+  url            String                 @db.VarChar(256)
+  creationMethod DocumentCreationMethod @map("creation_method")
+  createdOn      DateTime               @default(now()) @map("created_on") @db.Timestamp
+  createdBy      String                 @map("created_by")
+  details        Json?                  @db.JsonB
+  status         DocumentStatus         @default(active)
 
   @@map("documents")
+}
+
+enum DocumentCreationMethod {
+  generated
+  uploaded
+
+  @@map("document_creation_method")
+}
+
+enum DocumentStatus {
+  active
+  pending
+  trashed
+  deleted
+
+  @@map("document_status")
 }
 
 model ErrorLog {

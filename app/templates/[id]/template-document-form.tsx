@@ -106,7 +106,6 @@ export default function TemplateDocumentForm({ slug }: { slug: string }) {
             });
             const payload = await response.json();
             if (!response.ok || !payload.success) throw new Error(payload.message ?? 'Could not generate the document.');
-            toast({ title: 'Document generated', description: 'Your filled document is ready.' });
             const documentSlug = `${(documentValues.title || template.title).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'document'}--${payload.data.id}`;
             const previewUrl = `${getAppBasePath()}/bridge/api.v1/preview/${encodeURIComponent(documentSlug)}`;
             if (previewTab) previewTab.location.replace(previewUrl);

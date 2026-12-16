@@ -68,7 +68,7 @@ export default function UploadsPage() {
                     name: documentTitle || file.name,
                     date: documentDate,
                     url: cdnData.url,
-                    meta: {
+                    details: {
                         originalName: file.name,
                         fileSize: file.size,
                         mimeType: file.type,

@@ -11,16 +11,20 @@ function getDocumentId(slug: string) {
 }
 
 // Returns the generated PDF itself so the browser opens its native PDF viewer.
-export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await params;
     const documentId = getDocumentId(slug);
-    const generatedDocument = await prisma.generatedDocument.findUnique({ where: { id: documentId } });
-    if (!generatedDocument?.htmlContent) {
+    const document = await prisma.document.findUnique({ where: { id: documentId } });
+    const generatedDocument = document?.creationMethod === 'generated'
+      ? (document.details as { generationData?: { htmlContent?: string | null } } | null)?.generationData
+      : null;
+    if (!document || !generatedDocument?.htmlContent) {
       return NextResponse.json({ success: false, message: 'Generated document not found.' }, { status: 404 });
     }
-    const pdfBytes = await renderHtmlToPdf(generatedDocument.htmlContent);
-    const filename = `${generatedDocument.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'document'}.pdf`;
+    const watermark = new URL(request.url).searchParams.get('watermark') === 'true';
+    const pdfBytes = await renderHtmlToPdf(generatedDocument.htmlContent, { watermark });
+    const filename = `${document.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'document'}${watermark ? '-copy' : ''}.pdf`;
     return new NextResponse(Buffer.from(pdfBytes), {
       headers: {
         'Content-Type': 'application/pdf',

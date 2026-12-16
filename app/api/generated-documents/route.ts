@@ -1,15 +1,41 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@neup/core/database/prisma';
+import type { Document as PrismaDocument } from '@prisma/client';
+import { getAppBasePath } from '@/lib/app-base-path';
+
+type GenerationData = {
+  templateId?: string;
+  templateData?: Record<string, unknown>;
+  htmlContent?: string | null;
+};
+
+type DocumentDetails = { generationData?: GenerationData } | null;
+
+// Adapts unified document rows to the existing generated-document API response shape.
+function toGeneratedDocumentResponse(document: PrismaDocument) {
+  const generationData = (document.details as DocumentDetails)?.generationData;
+  return {
+    ...document,
+    title: document.name,
+    templateId: generationData?.templateId ?? '',
+    htmlContent: generationData?.htmlContent ?? null,
+    formData: generationData?.templateData ?? {},
+    createdAt: document.createdOn,
+  };
+}
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const templateId = searchParams.get('templateId');
-    const documents = await prisma.generatedDocument.findMany({
-      where: templateId ? { templateId } : undefined,
-      orderBy: { createdAt: 'desc' },
+    const documents = await prisma.document.findMany({
+      where: { creationMethod: 'generated' },
+      orderBy: { createdOn: 'desc' },
     });
-    return NextResponse.json({ success: true, data: documents });
+    const matchingDocuments = documents
+      .map(toGeneratedDocumentResponse)
+      .filter((document) => !templateId || document.templateId === templateId);
+    return NextResponse.json({ success: true, data: matchingDocuments });
   } catch (error) {
     console.error('Error fetching documents:', error);
     return NextResponse.json(
@@ -22,16 +48,31 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const document = await prisma.generatedDocument.create({
+    if (typeof body.templateId !== 'string' || !body.templateId || typeof body.htmlContent !== 'string') {
+      return NextResponse.json({ success: false, message: 'Template and document content are required.' }, { status: 400 });
+    }
+    const id = crypto.randomUUID();
+    const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : 'Generated document';
+    const titleSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 180) || 'document';
+    const documentSlug = `${titleSlug}--${id}`;
+    const document = await prisma.document.create({
       data: {
-        title: body.title,
-        templateId: body.templateId,
-        htmlContent: body.htmlContent,
-        status: body.status || 'draft',
-        formData: body.formData,
+        id,
+        name: title.slice(0, 256),
+        url: `${getAppBasePath()}/bridge/api.v1/preview/${documentSlug}`.slice(0, 256),
+        creationMethod: 'generated',
+        createdBy: 'system',
+        status: body.status === 'completed' ? 'active' : 'pending',
+        details: {
+          generationData: {
+            templateId: body.templateId,
+            templateData: body.formData ?? {},
+            htmlContent: body.htmlContent ?? null,
+          },
+        },
       },
     });
-    return NextResponse.json({ success: true, data: document });
+    return NextResponse.json({ success: true, data: toGeneratedDocumentResponse(document) });
   } catch (error) {
     console.error('Error creating document:', error);
     return NextResponse.json(
