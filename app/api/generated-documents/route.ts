@@ -68,6 +68,7 @@ export async function POST(request: NextRequest) {
             templateId: body.templateId,
             templateData: body.formData ?? {},
             htmlContent: body.htmlContent ?? null,
+            pageSetup: body.pageSetup && typeof body.pageSetup === 'object' ? body.pageSetup : { size: 'A4', orientation: 'portrait' },
           },
         },
       },

@@ -5,7 +5,8 @@ import * as React from 'react';
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, List, ListOrdered, Minus, Quote, Redo2, Table2, Underline, Undo2, Settings2 } from 'lucide-react';
 import { Button } from '@neup/components/ui/button';
 
-type RichEditorProps = { value: string; onChange: (value: string) => void };
+type PageSetup = { size: string; orientation: 'portrait' | 'landscape'; margins?: { top: number; right: number; bottom: number; left: number }; header?: string; footer?: string };
+type RichEditorProps = { value: string; onChange: (value: string) => void; pageSetup: PageSetup; onPageSetupChange: (setup: PageSetup) => void };
 type PageLayout = { top: number; right: number; bottom: number; left: number; header: string; footer: string };
 const defaultLayout: PageLayout = { top: 96, right: 96, bottom: 96, left: 96, header: '', footer: '' };
 const allowedTags = new Set(['P', 'DIV', 'BR', 'HR', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'STRONG', 'B', 'EM', 'I', 'U', 'FONT', 'UL', 'OL', 'LI', 'SPAN', 'A', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
@@ -66,7 +67,7 @@ function applyEditorCommand(command: string, value?: string) { document.execComm
 function applyParagraphStyle(tag: 'P' | 'H1' | 'H2' | 'H3' | 'BLOCKQUOTE') { applyEditorCommand('formatBlock', tag); }
 
 // Shows document formatting controls and a paper-like editable canvas.
-export function DocumentRichEditor({ value, onChange }: RichEditorProps) {
+export function DocumentRichEditor({ value, onChange, pageSetup, onPageSetupChange }: RichEditorProps) {
     const pagesRef = React.useRef<HTMLDivElement>(null);
     const savedRangeRef = React.useRef<Range | null>(null);
     const onChangeRef = React.useRef(onChange);
@@ -91,6 +92,11 @@ export function DocumentRichEditor({ value, onChange }: RichEditorProps) {
         return () => window.cancelAnimationFrame(frame);
     }, [value]);
 
+    React.useEffect(() => {
+        if (!pagesRef.current || pagesRef.current.dataset.initialized !== 'true') return;
+        handleInput();
+    }, [pageSetup]);
+
     // Saves the page stack as one continuous HTML document.
     function handleInput() {
         if (!pagesRef.current) return;
@@ -98,7 +104,7 @@ export function DocumentRichEditor({ value, onChange }: RichEditorProps) {
         const metadata = document.createElement('div');
         metadata.hidden = true;
         metadata.setAttribute('data-document-layout', 'true');
-        metadata.dataset.documentLayout = JSON.stringify(layout);
+        metadata.dataset.documentLayout = JSON.stringify({ ...layout, size: pageSetup.size, orientation: pageSetup.orientation });
         onChangeRef.current(`${metadata.outerHTML}${pages.map((page) => page.innerHTML).filter((html) => html.trim()).join('')}`);
     }
 
@@ -125,7 +131,8 @@ export function DocumentRichEditor({ value, onChange }: RichEditorProps) {
         page.style.setProperty('--header-visible', pageLayout.header ? 'block' : 'none');
         page.style.setProperty('--footer-visible', pageLayout.footer ? 'block' : 'none');
         const content = page.querySelector<HTMLElement>('[data-page-content]');
-        if (content) content.style.height = `${1123 - pageLayout.top - pageLayout.bottom}px`;
+        const dimensions = getPageDimensions(pageSetup.size, pageSetup.orientation);
+        if (content) content.style.height = `${dimensions.height - pageLayout.top - pageLayout.bottom}px`;
     }
 
     // Adds another editable A4 page after the supplied page.
@@ -204,7 +211,7 @@ export function DocumentRichEditor({ value, onChange }: RichEditorProps) {
 
     React.useEffect(() => {
         pagesRef.current?.querySelectorAll<HTMLElement>('.a4-document').forEach((page) => applyPageLayout(page, layout));
-    }, [layout]);
+    }, [layout, pageSetup]);
 
     // Stores the current selection so toolbar controls can act on it after focus changes.
     function saveSelection() {
@@ -336,12 +343,14 @@ export function DocumentRichEditor({ value, onChange }: RichEditorProps) {
             <span className="mx-2 h-7 w-px bg-border" /><Button htmlType="button" type="outlined" variant="primary" size="sm" onMouseDown={(event) => event.preventDefault()} onClick={insertFieldToken}>{'{{}}'} Insert field</Button>
         </div>
         {layoutOpen && <section aria-label="Page layout settings" className="grid grid-cols-2 gap-3 border-b bg-background px-4 py-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+            <label className="flex flex-col gap-1">Paper size<select value={pageSetup.size} onChange={(event) => onPageSetupChange({ ...pageSetup, size: event.target.value })} className="h-9 rounded-md border bg-background px-2"><option>A4</option><option>Letter</option><option>Legal</option><option>A3</option></select></label>
+            <label className="flex flex-col gap-1">Orientation<select value={pageSetup.orientation} onChange={(event) => onPageSetupChange({ ...pageSetup, orientation: event.target.value as 'portrait' | 'landscape' })} className="h-9 rounded-md border bg-background px-2"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
             {(['top', 'right', 'bottom', 'left'] as const).map((side) => <label key={side} className="flex flex-col gap-1 capitalize">{side} margin (px)<input type="number" min="24" max="220" value={layout[side]} onChange={(event) => updateLayout(side, Math.min(220, Math.max(24, Number(event.target.value))))} className="h-9 rounded-md border bg-background px-2" /></label>)}
             <label className="flex flex-col gap-1">Header<input value={layout.header} maxLength={160} placeholder="Text repeated at top" onChange={(event) => updateLayout('header', event.target.value)} className="h-9 rounded-md border bg-background px-2" /></label>
             <label className="flex flex-col gap-1">Footer<input value={layout.footer} maxLength={160} placeholder="Text repeated at bottom" onChange={(event) => updateLayout('footer', event.target.value)} className="h-9 rounded-md border bg-background px-2" /></label>
         </section>}
         <div className="document-scroll-region min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#f5f5f2] px-4 py-7 dark:bg-muted/30 md:px-8">
-            <div ref={pagesRef} className="a4-document-stack mx-auto" onInput={(event) => { const page = (event.target as HTMLElement).closest<HTMLElement>('[data-page-content]'); if (page) paginateAfterInput(page); handleInput(); }} onKeyDown={(event) => handleEditorKeyDown(event)} onKeyUp={saveSelection} onMouseUp={saveSelection}>
+            <div ref={pagesRef} className="a4-document-stack mx-auto" style={{ '--page-width': `${getPageDimensions(pageSetup.size, pageSetup.orientation).width}px`, '--page-height': `${getPageDimensions(pageSetup.size, pageSetup.orientation).height}px` } as React.CSSProperties} onInput={(event) => { const page = (event.target as HTMLElement).closest<HTMLElement>('[data-page-content]'); if (page) paginateAfterInput(page); handleInput(); }} onKeyDown={(event) => handleEditorKeyDown(event)} onKeyUp={saveSelection} onMouseUp={saveSelection}>
                 <section className="a4-document"><div data-page-content="true" contentEditable suppressContentEditableWarning role="textbox" aria-label="Template document content" aria-multiline="true" className="a4-document-content whitespace-normal font-serif text-[17px] leading-[1.75] outline-none empty:before:text-muted-foreground empty:before:content-['Start_writing_your_document…'] [&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_h1]:my-5 [&_h1]:text-4xl [&_h1]:font-bold [&_h2]:my-4 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:my-3 [&_h3]:text-xl [&_hr]:my-8 [&_hr]:border-t-2 [&_li]:ml-6 [&_ol]:list-decimal [&_p]:my-3 [&_table]:my-5 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:bg-muted/70 [&_th]:p-2 [&_td]:p-2 [&_td]:border [&_[data-template-condition]]:my-4 [&_[data-template-condition]]:border-l-2 [&_[data-template-condition]]:border-[#777a25] [&_[data-template-condition]]:bg-[#f7f8ee] [&_[data-template-condition]]:px-4 [&_[data-template-condition]]:py-2 [&_ul]:list-disc" /></section>
             </div>
         </div>
@@ -352,16 +361,22 @@ export function DocumentRichEditor({ value, onChange }: RichEditorProps) {
 const pageStyles = `
     .document-scroll-region { display: block; height: 0; }
     .a4-document-stack { display: flex; width: 100%; min-height: max-content; flex-direction: column; align-items: center; gap: 28px; padding-bottom: 28px; }
-    .a4-document { position: relative; width: 794px; max-width: 100%; height: 1123px; flex: none; box-sizing: border-box; background: white; padding: var(--page-top, 96px) var(--page-right, 96px) var(--page-bottom, 96px) var(--page-left, 96px); box-shadow: 0 2px 16px rgba(0,0,0,.12); outline: 1px solid rgba(0,0,0,.05); }
+    .a4-document { position: relative; width: var(--page-width, 794px); max-width: 100%; height: var(--page-height, 1123px); flex: none; box-sizing: border-box; background: white; padding: var(--page-top, 96px) var(--page-right, 96px) var(--page-bottom, 96px) var(--page-left, 96px); box-shadow: 0 2px 16px rgba(0,0,0,.12); outline: 1px solid rgba(0,0,0,.05); }
     .a4-document::before { content: var(--header-text, ''); display: var(--header-visible, none); position: absolute; top: 28px; left: var(--page-left, 96px); right: var(--page-right, 96px); color: #666; font: 12px sans-serif; white-space: pre-wrap; }
     .a4-document::after { content: var(--footer-text, ''); display: var(--footer-visible, none); position: absolute; bottom: 28px; left: var(--page-left, 96px); right: var(--page-right, 96px); color: #666; font: 12px sans-serif; white-space: pre-wrap; }
-    .a4-document-content { box-sizing: border-box; height: 931px; overflow: hidden; }
+    .a4-document-content { box-sizing: border-box; height: calc(var(--page-height, 1123px) - var(--page-top, 96px) - var(--page-bottom, 96px)); overflow: hidden; }
     @media (max-width: 793px) { .a4-document { width: 100%; } }
     @media print {
-        .a4-document { width: 210mm; height: 297mm; padding: 25mm; box-shadow: none; }
-        .a4-document-content { height: 247mm; }
+        .a4-document { width: var(--print-page-width, 210mm); height: var(--print-page-height, 297mm); padding: var(--print-page-top, 25mm) var(--print-page-right, 25mm) var(--print-page-bottom, 25mm) var(--print-page-left, 25mm); box-shadow: none; }
     }
 `;
+
+// Resolves common paper dimensions at 96 CSS pixels per inch for the editor canvas.
+function getPageDimensions(size: string, pageOrientation: 'portrait' | 'landscape') {
+    const paper: Record<string, { width: number; height: number }> = { A4: { width: 794, height: 1123 }, A3: { width: 1123, height: 1587 }, Letter: { width: 816, height: 1056 }, Legal: { width: 816, height: 1344 } };
+    const dimensions = paper[size] ?? paper.A4;
+    return pageOrientation === 'landscape' ? { width: dimensions.height, height: dimensions.width } : dimensions;
+}
 
 // Adds the A4 page rules to this editor instance.
 function A4PageStyles() { return <style>{pageStyles}</style>; }

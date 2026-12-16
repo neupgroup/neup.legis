@@ -24,6 +24,7 @@ model Template {
   description String?
   fields      Json     @default("{}") @db.JsonB
   body        String   @default("")
+  pageSetup   Json     @default("{}") @map("page_setup") @db.JsonB
   createdOn   DateTime @default(now()) @map("created_on") @db.Timestamp
   updatedOn   DateTime @updatedAt @map("updated_on") @db.Timestamp
 

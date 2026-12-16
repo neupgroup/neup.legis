@@ -7,6 +7,7 @@ import { Button } from '@neup/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@neup/components/ui/card';
 import { Input } from '@neup/components/ui/input';
 import { Label } from '@neup/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@neup/components/ui/select';
 import { ArrowLeft, LoaderCircle, Plus } from 'lucide-react';
 
 // Renders the interactive fields for creating a legal template.
@@ -14,6 +15,8 @@ export default function CreateTemplateForm() {
     const router = useRouter();
     const [title, setTitle] = React.useState('');
     const [description, setDescription] = React.useState('');
+    const [pageSize, setPageSize] = React.useState('A4');
+    const [orientation, setOrientation] = React.useState('portrait');
     const [error, setError] = React.useState('');
     const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -28,7 +31,7 @@ export default function CreateTemplateForm() {
             const response = await fetch(`${appBasePath}/api/templates`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, description }),
+                body: JSON.stringify({ title, description, pageSetup: { size: pageSize, orientation } }),
             });
             const payload = await response.json();
             if (!response.ok || !payload.success) {
@@ -69,6 +72,10 @@ export default function CreateTemplateForm() {
                     <div className="space-y-2">
                         <Label htmlFor="description">Description</Label>
                         <Input id="description" required maxLength={1000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What is this document template for?" />
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-2"><Label>Page size</Label><Select value={pageSize} onValueChange={setPageSize}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="A4">A4</SelectItem><SelectItem value="Letter">Letter</SelectItem><SelectItem value="Legal">Legal</SelectItem><SelectItem value="A3">A3</SelectItem></SelectContent></Select></div>
+                        <div className="space-y-2"><Label>Orientation</Label><Select value={orientation} onValueChange={setOrientation}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="portrait">Portrait</SelectItem><SelectItem value="landscape">Landscape</SelectItem></SelectContent></Select></div>
                     </div>
                     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                     <div className="flex justify-end">

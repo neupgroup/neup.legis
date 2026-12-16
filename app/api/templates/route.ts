@@ -27,6 +27,13 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     const description = typeof body.description === 'string' ? body.description.trim() : '';
+    const pageSetup = {
+      size: ['A4', 'Letter', 'Legal', 'A3'].includes(body.pageSetup?.size) ? body.pageSetup.size : 'A4',
+      orientation: body.pageSetup?.orientation === 'landscape' ? 'landscape' : 'portrait',
+      margins: { top: 96, right: 96, bottom: 96, left: 96 },
+      header: '',
+      footer: '',
+    };
     if (!title || !description) {
       return NextResponse.json(
         { success: false, message: 'Template name and description are required.' },
@@ -42,6 +49,7 @@ export async function POST(request: NextRequest) {
         slug,
         title,
         description,
+        pageSetup,
       },
     });
     return NextResponse.json({ success: true, data: { slug: `${template.slug}--${template.id}` } }, { status: 201 });

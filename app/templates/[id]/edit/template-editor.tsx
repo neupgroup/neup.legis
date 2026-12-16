@@ -8,7 +8,8 @@ import { Skeleton } from '@neup/components/ui/skeleton';
 import { DocumentRichEditor } from './document-rich-editor';
 
 type TemplateField = { name: string; label: string; type: 'text' | 'date' | 'multiline' };
-type TemplateRecord = { title: string; description: string; body: string; fields: unknown };
+type PageSetup = { size: string; orientation: 'portrait' | 'landscape'; margins?: { top: number; right: number; bottom: number; left: number }; header?: string; footer?: string };
+type TemplateRecord = { title: string; description: string; body: string; fields: unknown; pageSetup: PageSetup };
 type SaveState = 'saved' | 'saving' | 'error';
 
 // Returns the API prefix configured by Next.js for this app deployment.
@@ -31,12 +32,13 @@ export default function TemplateEditor({ slug }: { slug: string }) {
     const [template, setTemplate] = React.useState<TemplateRecord | null>(null);
     const [title, setTitle] = React.useState('');
     const [body, setBody] = React.useState('');
+    const [pageSetup, setPageSetup] = React.useState<PageSetup>({ size: 'A4', orientation: 'portrait' });
     const [error, setError] = React.useState('');
     const [saveState, setSaveState] = React.useState<SaveState>('saved');
     const [saveError, setSaveError] = React.useState('');
     const [loaded, setLoaded] = React.useState(false);
-    const latestValues = React.useRef({ title: '', body: '' });
-    const savedValues = React.useRef({ title: '', body: '' });
+    const latestValues = React.useRef({ title: '', body: '', pageSetup: { size: 'A4', orientation: 'portrait' as 'portrait' | 'landscape' } });
+    const savedValues = React.useRef({ title: '', body: '', pageSetup: { size: 'A4', orientation: 'portrait' as 'portrait' | 'landscape' } });
     const saveInProgress = React.useRef(false);
     const pendingSave = React.useRef(false);
 
@@ -56,8 +58,10 @@ export default function TemplateEditor({ slug }: { slug: string }) {
                 setTemplate(record);
                 setTitle(loadedTitle);
                 setBody(loadedBody);
-                latestValues.current = { title: loadedTitle, body: loadedBody };
-                savedValues.current = { title: loadedTitle, body: loadedBody };
+                const loadedPageSetup = record.pageSetup ?? { size: 'A4', orientation: 'portrait' as const };
+                setPageSetup(loadedPageSetup);
+                latestValues.current = { title: loadedTitle, body: loadedBody, pageSetup: loadedPageSetup };
+                savedValues.current = { ...latestValues.current };
                 setLoaded(true);
             } catch (loadError) {
                 if (!cancelled) setError(loadError instanceof Error ? loadError.message : 'Could not load this template.');
@@ -75,7 +79,7 @@ export default function TemplateEditor({ slug }: { slug: string }) {
             return;
         }
         const snapshot = latestValues.current;
-        if (snapshot.title === savedValues.current.title && snapshot.body === savedValues.current.body) return;
+        if (JSON.stringify(snapshot) === JSON.stringify(savedValues.current)) return;
         saveInProgress.current = true;
         setSaveState('saving');
         setSaveError('');
@@ -83,7 +87,7 @@ export default function TemplateEditor({ slug }: { slug: string }) {
             const response = await fetch(`${getAppBasePath()}/api/templates/${encodeURIComponent(slug)}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title: snapshot.title, body: snapshot.body, fields: extractTemplateFields(snapshot.body) }),
+                body: JSON.stringify({ title: snapshot.title, body: snapshot.body, pageSetup: snapshot.pageSetup, fields: extractTemplateFields(snapshot.body) }),
             });
             const payload = await response.json();
             if (!response.ok || !payload.success) throw new Error(payload.message ?? 'Could not save changes.');
@@ -95,7 +99,7 @@ export default function TemplateEditor({ slug }: { slug: string }) {
             setSaveState('error');
         } finally {
             saveInProgress.current = false;
-            if (pendingSave.current || latestValues.current.title !== savedValues.current.title || latestValues.current.body !== savedValues.current.body) {
+            if (pendingSave.current || JSON.stringify(latestValues.current) !== JSON.stringify(savedValues.current)) {
                 pendingSave.current = false;
                 window.setTimeout(() => void saveLatestTemplate(), 0);
             }
@@ -105,11 +109,11 @@ export default function TemplateEditor({ slug }: { slug: string }) {
     // Debounces persistence so rapid typing produces a single API request.
     React.useEffect(() => {
         if (!loaded) return;
-        latestValues.current = { title, body };
-        if (title === savedValues.current.title && body === savedValues.current.body) return;
+        latestValues.current = { title, body, pageSetup };
+        if (JSON.stringify(latestValues.current) === JSON.stringify(savedValues.current)) return;
         const timeout = window.setTimeout(() => void saveLatestTemplate(), 700);
         return () => window.clearTimeout(timeout);
-    }, [body, loaded, saveLatestTemplate, title]);
+    }, [body, loaded, saveLatestTemplate, title, pageSetup]);
 
     if (!template && !error) return <TemplateEditorSkeleton />;
 
@@ -123,7 +127,7 @@ export default function TemplateEditor({ slug }: { slug: string }) {
                     <div className="flex min-w-0 flex-1 items-center gap-3 text-sm"><Link href="/templates" className="text-muted-foreground hover:text-foreground">Templates</Link><span className="text-muted-foreground">/</span><input aria-label="Template title" value={title} onChange={(event) => setTitle(event.target.value)} className="min-w-0 max-w-[500px] flex-1 truncate bg-transparent font-semibold outline-none" /><span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex" aria-live="polite">{saveState === 'saving' ? <><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Saving…</> : saveState === 'error' ? <><CloudAlert className="h-3.5 w-3.5 text-destructive" />Save failed</> : <><Check className="h-3.5 w-3.5 text-emerald-600" />Saved</>}</span></div>
             </header>
             <div className="flex min-h-0 flex-1">
-                <DocumentRichEditor value={body} onChange={setBody} />
+                <DocumentRichEditor value={body} onChange={setBody} pageSetup={pageSetup} onPageSetupChange={setPageSetup} />
             </div>
             {(error || saveError) && <p role="alert" className="border-t bg-background p-2 text-center text-sm text-destructive">{error || saveError}{saveState === 'error' && <button type="button" className="ml-2 underline" onClick={() => void saveLatestTemplate()}>Retry</button>}</p>}
         </div>

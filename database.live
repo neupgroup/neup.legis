@@ -15,6 +15,7 @@ Fields:
 > description: text, nullable;
 > fields: jsonb, default: {};
 > body: text, default: empty string;
+> page_setup: jsonb, default: {};
 > created_on: timestamp, default: CURRENT_TIMESTAMP;
 > updated_on: timestamp;
 

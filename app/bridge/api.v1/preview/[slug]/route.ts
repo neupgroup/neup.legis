@@ -17,13 +17,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     const documentId = getDocumentId(slug);
     const document = await prisma.document.findUnique({ where: { id: documentId } });
     const generatedDocument = document?.creationMethod === 'generated'
-      ? (document.details as { generationData?: { htmlContent?: string | null } } | null)?.generationData
+      ? (document.details as { generationData?: { htmlContent?: string | null; pageSetup?: unknown } } | null)?.generationData
       : null;
     if (!document || !generatedDocument?.htmlContent) {
       return NextResponse.json({ success: false, message: 'Generated document not found.' }, { status: 404 });
     }
     const watermark = new URL(request.url).searchParams.get('watermark') === 'true';
-    const pdfBytes = await renderHtmlToPdf(generatedDocument.htmlContent, { watermark });
+    const pdfBytes = await renderHtmlToPdf(generatedDocument.htmlContent, { watermark, pageSetup: generatedDocument.pageSetup });
     const filename = `${document.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'document'}${watermark ? '-copy' : ''}.pdf`;
     return new NextResponse(Buffer.from(pdfBytes), {
       headers: {

@@ -12,7 +12,7 @@ import { useToast } from '@neup/core/hooks/useToast';
 import { ArrowLeft, FileText, LoaderCircle, WandSparkles } from 'lucide-react';
 
 type TemplateField = { name: string; label: string; type?: string; placeholder?: string; required?: boolean };
-type TemplateRecord = { id: string; title: string; description: string | null; body: string; fields: unknown };
+type TemplateRecord = { id: string; title: string; description: string | null; body: string; fields: unknown; pageSetup: { size: string; orientation: 'portrait' | 'landscape'; margins?: object; header?: string; footer?: string } };
 
 // Returns the configured app base path without a trailing slash.
 function getAppBasePath() {
@@ -102,6 +102,7 @@ export default function TemplateDocumentForm({ slug }: { slug: string }) {
                     title: documentValues.title || template.title,
                     formData: documentValues,
                     htmlContent: fillTemplateBody(template.body, documentValues),
+                    pageSetup: template.pageSetup,
                 }),
             });
             const payload = await response.json();

@@ -47,6 +47,13 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
         title: typeof body.title === 'string' ? body.title.trim() : existing.title,
         description: typeof body.description === 'string' ? body.description.trim() : existing.description,
         body: typeof body.body === 'string' ? body.body : existing.body,
+        ...(body.pageSetup && typeof body.pageSetup === 'object' ? {
+          pageSetup: {
+            ...existing.pageSetup as object,
+            size: ['A4', 'Letter', 'Legal', 'A3'].includes(body.pageSetup.size) ? body.pageSetup.size : 'A4',
+            orientation: body.pageSetup.orientation === 'landscape' ? 'landscape' : 'portrait',
+          },
+        } : {}),
         ...(body.fields !== undefined ? { fields: body.fields } : {}),
       },
     });
