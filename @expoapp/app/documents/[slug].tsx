@@ -97,7 +97,7 @@ function PdfPreview({ uri, token, onError, colors }: { uri: string; token: strin
     const pdfModule = require('react-native-pdf') as { default?: ComponentType<any> } | ComponentType<any> | undefined;
     const Pdf = pdfModule && 'default' in pdfModule ? pdfModule.default : pdfModule;
     if (!Pdf) return <PdfUnavailableBox colors={colors} />;
-    return <Pdf source={{ uri, headers: getAuthHeaders(token), cache: true }} style={styles.pdfViewer} trustAllCerts={false} enableAntialiasing onError={onError} />;
+    return <Pdf source={{ uri, headers: getAuthHeaders(token), cache: true }} style={styles.pdfViewer} trustAllCerts={false} enableAntialiasing onError={(error) => { logPdfPreviewError(uri, error); onError(error); }} />;
   } catch {
     return <PdfUnavailableBox colors={colors} />;
   }
@@ -112,6 +112,15 @@ function getAuthHeaders(token: string | null) {
 function formatPdfError(error: unknown) {
   const details = error instanceof Error ? error.message : typeof error === 'string' ? error : JSON.stringify(error);
   return details ? `The PDF preview could not be loaded. ${details}` : 'The PDF preview could not be loaded.';
+}
+
+// Log native PDF loading failures, including response metadata, without exposing the auth token.
+function logPdfPreviewError(uri: string, error: unknown) {
+  const details = error && typeof error === 'object'
+    ? Object.fromEntries(Object.getOwnPropertyNames(error).map((key) => [key, (error as Record<string, unknown>)[key]]))
+    : error;
+  const response = error && typeof error === 'object' ? (error as { response?: unknown }).response : undefined;
+  console.error('[document-pdf-preview] Viewer request failed', { uri, error: details, response });
 }
 
 // Identify builds that do not contain the native PDF viewer.
