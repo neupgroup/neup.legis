@@ -47,3 +47,4 @@ Fields:
 > type: text;
 > neupid: text, nullable, unique;
 > details: jsonb, nullable;
+> profile: jsonb, nullable;
