@@ -13,6 +13,7 @@
     "postinstall": "npm run setup -- --mode postinstall",
     "postinstall:prisma": "prisma generate",
     "install:playwright": "playwright install chromium",
+    "install:playwright:deps": "playwright install-deps chromium",
     "prebuild": "npm run setup -- --mode prebuild && PLAYWRIGHT_BROWSERS_PATH=0 npm run install:playwright",
     "postbuild": "npm run setup -- --mode postbuild",
     "predev": "npm run setup -- --mode predev",

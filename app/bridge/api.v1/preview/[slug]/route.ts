@@ -27,6 +27,19 @@ function getAuthToken(request: Request) {
   }
 }
 
+// Convert missing Ubuntu Chromium libraries into an actionable production error.
+function getPdfRenderFailure(error: unknown) {
+  const description = error instanceof Error ? error.message : 'The PDF renderer failed unexpectedly.';
+  const missingLibrary = description.match(/error while loading shared libraries: ([^:]+): cannot open shared object file/i)?.[1];
+  if (missingLibrary) {
+    return {
+      code: 'pdf_renderer_dependency_missing',
+      description: `Production server is missing ${missingLibrary}. Run "sudo npm run install:playwright:deps" from the application directory, then restart the app.`,
+    };
+  }
+  return { code: 'pdf_render_failed', description };
+}
+
 // Returns the generated PDF itself so the browser opens its native PDF viewer.
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   try {
@@ -58,10 +71,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     return NextResponse.json({
       success: false,
       message: 'Could not open the generated PDF.',
-      error: {
-        code: 'pdf_render_failed',
-        description: error instanceof Error ? error.message : 'The PDF renderer failed unexpectedly.',
-      },
+      error: getPdfRenderFailure(error),
     }, { status: 500 });
   }
 }
