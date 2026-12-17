@@ -35,6 +35,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="templates/[slug]" options={{ presentation: 'card' }} />
+            <Stack.Screen name="templates/[slug]/create" options={{ presentation: 'card' }} />
             <Stack.Screen name="documents/[slug]" options={{ presentation: 'card' }} />
             <Stack.Screen name="viewer/pdf" options={{ presentation: 'card', gestureEnabled: true }} />
             <Stack.Screen name="auth/index" options={{ presentation: 'modal' }} />

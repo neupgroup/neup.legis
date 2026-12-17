@@ -26,15 +26,19 @@ export type LegisTemplate = {
   fields?: Record<string, unknown>;
 };
 
-type ApiEnvelope<T> = { success?: boolean; data?: T; result?: T; message?: string };
+export type TemplateQuestion = { name: string; label: string; type: string; placeholder?: string; required: boolean };
+export type TemplateDocumentForm = { slug: string; title: string; description?: string | null; pageSetup: Record<string, unknown>; questions: TemplateQuestion[] };
+
+type ApiEnvelope<T> = { success?: boolean; data?: T; result?: T; message?: string; error?: { code?: string; description?: string } };
 
 // Fetch and validate the document library response from the Legis API.
 export async function listDocuments(): Promise<LegisDocument[]> {
-  const response = await runApi<ApiEnvelope<LegisDocument[]>>({ baseUrl: LEGIS_BASE_URL, path: '/api/documents' });
-  if (!response.ok || response.body?.success === false || !Array.isArray(response.body?.data)) {
-    throw new Error(response.body?.message || 'Documents are temporarily unavailable.');
+  const response = await runApi<ApiEnvelope<LegisDocument[]>>({ baseUrl: LEGIS_BASE_URL, path: '/bridge/api.v1/documents' });
+  const documents = response.body?.result ?? response.body?.data;
+  if (!response.ok || response.body?.success === false || !Array.isArray(documents)) {
+    throw new Error(response.body?.error?.description || response.body?.message || 'Documents are temporarily unavailable.');
   }
-  return response.body.data.filter((document) => !['trashed', 'deleted'].includes(String(document.status || '').toLowerCase()));
+  return documents.filter((document) => !['trashed', 'deleted'].includes(String(document.status || '').toLowerCase()));
 }
 
 // Build the in-app viewer URL from the generated-document API or uploaded file URL.
@@ -95,31 +99,58 @@ function isLegisApiUrl(url: string) {
 export async function trashDocument(routeSlug: string, token: string | null): Promise<void> {
   const response = await runApi<ApiEnvelope<{ slug: string }>>({
     baseUrl: LEGIS_BASE_URL,
-    path: `/api/documents/${encodeURIComponent(routeSlug)}`,
+    path: `/bridge/api.v1/documents/${encodeURIComponent(routeSlug)}`,
     method: 'PATCH',
     body: { status: 'trashed' },
     headers: token ? { 'x-auth': token } : {},
   });
   if (!response.ok || response.body?.success !== true) {
-    throw new Error(response.body?.message || 'This document could not be deleted.');
+    throw new Error(response.body?.error?.description || response.body?.message || 'This document could not be deleted.');
   }
 }
 
 // Fetch and validate the published document template collection.
 export async function listTemplates(): Promise<LegisTemplate[]> {
-  const response = await runApi<ApiEnvelope<LegisTemplate[]>>({ baseUrl: LEGIS_BASE_URL, path: '/api/templates' });
-  if (!response.ok || response.body?.success === false || !Array.isArray(response.body?.data)) {
-    throw new Error(response.body?.message || 'Templates are temporarily unavailable.');
+  const response = await runApi<ApiEnvelope<LegisTemplate[]>>({ baseUrl: LEGIS_BASE_URL, path: '/bridge/api.v1/templates' });
+  const templates = response.body?.result ?? response.body?.data;
+  if (!response.ok || response.body?.success === false || !Array.isArray(templates)) {
+    throw new Error(response.body?.error?.description || response.body?.message || 'Templates are temporarily unavailable.');
   }
-  return response.body.data;
+  return templates;
 }
 
 // Fetch one template using its lowercase slug--uuid route value.
 export async function getTemplate(slug: string): Promise<LegisTemplate> {
-  const response = await runApi<ApiEnvelope<LegisTemplate>>({ baseUrl: LEGIS_BASE_URL, path: `/api/templates/${encodeURIComponent(slug)}` });
-  if (!response.ok || response.body?.success === false || !response.body?.data) {
-    throw new Error(response.body?.message || 'This template could not be found.');
+  const response = await runApi<ApiEnvelope<LegisTemplate>>({ baseUrl: LEGIS_BASE_URL, path: `/bridge/api.v1/templates/${encodeURIComponent(slug)}` });
+  const template = response.body?.result ?? response.body?.data;
+  if (!response.ok || response.body?.success === false || !template) {
+    throw new Error(response.body?.error?.description || response.body?.message || 'This template could not be found.');
   }
-  return response.body.data;
+  return template;
+}
+
+// Fetch the server-defined questions used to create a document from a template.
+export async function getTemplateDocumentForm(slug: string): Promise<TemplateDocumentForm> {
+  const response = await runApi<ApiEnvelope<TemplateDocumentForm>>({ baseUrl: LEGIS_BASE_URL, path: `/bridge/api.v1/templates/${encodeURIComponent(slug)}/fields` });
+  const form = response.body?.result ?? response.body?.data;
+  if (!response.ok || response.body?.success === false || !form) {
+    throw new Error(response.body?.error?.description || response.body?.message || 'Could not load the questions for this template.');
+  }
+  return form;
+}
+
+// Submit native form answers and receive the generated document's public composite slug.
+export async function generateTemplateDocument(slug: string, title: string, formData: Record<string, string>): Promise<string> {
+  const response = await runApi<ApiEnvelope<{ slug: string }>>({
+    baseUrl: LEGIS_BASE_URL,
+    path: `/bridge/api.v1/templates/${encodeURIComponent(slug)}/generate`,
+    method: 'POST',
+    body: { title, formData },
+  });
+  const result = response.body?.result ?? response.body?.data;
+  if (!response.ok || response.body?.success !== true || !result?.slug) {
+    throw new Error(response.body?.error?.description || response.body?.message || 'Could not generate the document.');
+  }
+  return result.slug;
 }
 
