@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     if (typeof body.htmlContent !== 'string' || !body.htmlContent.trim()) {
       return NextResponse.json({ success: false, message: 'Document content is required.' }, { status: 400 });
     }
-    const pdfBytes = await renderHtmlToPdf(body.htmlContent);
+    const pdfBytes = await renderHtmlToPdf(body.htmlContent, { pageSetup: body.pageSetup });
     return new NextResponse(Buffer.from(pdfBytes), {
       headers: {
         'Content-Type': 'application/pdf',

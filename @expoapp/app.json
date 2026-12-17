@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Legis",
+    "slug": "legis",
+    "version": "1.0.0",
+    "userInterfaceStyle": "automatic",
+    "scheme": "neuplegis",
+    "plugins": [
+      "./plugins/withAndroidReleaseOptimization",
+      [
+        "expo-router"
+      ],
+      [
+        "expo-secure-store"
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Legis to select document photos.",
+          "cameraPermission": "Allow Legis to take document photos.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f5f7f5",
+          "dark": { "backgroundColor": "#101815" }
+        }
+      ],
+      "expo-sqlite",
+      "expo-status-bar"
+    ],
+    "orientation": "portrait",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.neup.legis"
+    },
+    "android": {
+      "package": "com.neup.legis",
+      "predictiveBackGestureEnabled": false
+    },
+    "extra": {
+      "router": {},
+      "eas": {}
+    }
+  }
+}

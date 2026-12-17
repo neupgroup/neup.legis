@@ -1,0 +1,78 @@
+{
+  "default": { "location": "/base/fonts/outfit.regular", "size": 15, "lineHeight": 21, "color": "#81918b" },
+  "regular": { "location": "/base/fonts/outfit.regular", "size": 15, "lineHeight": 21, "color": "#81918b" },
+  "title": { "location": "/base/fonts/outfit.semibold", "size": 26, "lineHeight": 36, "color": "#173d35", "letterSpacing": -1.2 },
+  "title2": { "location": "/base/fonts/outfit.semibold", "size": 20, "lineHeight": 27, "color": "#173d35" },
+  "title3": { "location": "/base/fonts/outfit.semibold", "size": 15, "lineHeight": 21, "color": "#173d35" },
+  "caption": { "location": "/base/fonts/outfit.regular", "size": 13, "lineHeight": 19, "color": "#70817c" },
+  "appTitle": {
+    "size": 20,
+    "color": "#173d35",
+    "letterSpacing": -0.75,
+    "location": "/base/fonts/outfit.semibold"
+  },
+  "pageTitle": {
+    "location": "/base/fonts/outfit.semibold",
+    "size": 32,
+    "lineHeight": 40,
+    "color": "#173d35",
+    "letterSpacing": -0.5
+  },
+  "medium": {
+    "location": "/base/fonts/outfit.medium",
+    "size": 16,
+    "lineHeight": 24,
+    "color": "#29443d",
+    "letterSpacing": 0
+  },
+  "italic": {
+    "location": "/base/fonts/outfit.regular",
+    "size": 16,
+    "lineHeight": 24,
+    "color": "#52635d",
+    "letterSpacing": 0
+  },
+  "mediumItalic": {
+    "location": "/base/fonts/outfit.medium",
+    "size": 16,
+    "lineHeight": 24,
+    "color": "#29443d",
+    "letterSpacing": 0
+  },
+  "semiBold": {
+    "location": "/base/fonts/outfit.semibold",
+    "size": 16,
+    "lineHeight": 24,
+    "color": "#173d35",
+    "letterSpacing": -0.1
+  },
+  "titleMedium": {
+    "location": "/base/fonts/outfit.medium",
+    "size": 32,
+    "lineHeight": 40,
+    "color": "#173d35",
+    "letterSpacing": -0.8
+  },
+  "titleSemiBold": {
+    "location": "/base/fonts/outfit.semibold",
+    "size": 24,
+    "lineHeight": 52,
+    "color": "#173d35",
+    "letterSpacing": -0.4
+  },
+  "homeBrand": {
+    "size": 19,
+    "lineHeight": 24,
+    "location": "/base/fonts/outfit.semibold",
+    "color": "#173d35",
+    "letterSpacing": -0.2
+  },
+  "homeKicker": {
+    "size": 11,
+    "lineHeight": 16,
+    "letterSpacing": 0,
+    "location": "/base/fonts/outfit.bold",
+    "color": "#78908a"
+  },
+  "homeSubtitle": { "size": 14, "lineHeight": 20, "location": "/base/fonts/outfit.medium", "color": "#70817c" }
+}
