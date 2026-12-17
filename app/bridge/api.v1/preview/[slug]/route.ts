@@ -55,6 +55,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     });
   } catch (error) {
     console.error('Error opening generated document PDF:', error);
-    return NextResponse.json({ success: false, message: 'Could not open the generated PDF.' }, { status: 500 });
+    return NextResponse.json({
+      success: false,
+      message: 'Could not open the generated PDF.',
+      error: {
+        code: 'pdf_render_failed',
+        description: error instanceof Error ? error.message : 'The PDF renderer failed unexpectedly.',
+      },
+    }, { status: 500 });
   }
 }
