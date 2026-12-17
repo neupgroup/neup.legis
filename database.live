@@ -38,3 +38,12 @@ Fields:
 > message: text;
 > context: jsonb, nullable;
 > createdAt: timestamp, default: CURRENT_TIMESTAMP;
+
+Table: accounts, Model: Account
+Fields:
+> id: uuid, primary key, references Neup account.id;
+> display_name: text, nullable;
+> display_image: text, nullable;
+> type: text;
+> neupid: text, nullable, unique;
+> details: jsonb, nullable;

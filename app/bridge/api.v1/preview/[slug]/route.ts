@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@neup/core/database/prisma';
 import { renderHtmlToPdf } from '@/lib/html-to-pdf';
+import { validateAndUpsertAccount } from '@/lib/authenticated-account';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const ACCOUNT_AUTH_URL = 'https://neupgroup.com/account/bridge/api.v1/auth/me';
 
 // Resolves the generated document identifier from its title--id route slug.
 function getDocumentId(slug: string) {
@@ -13,30 +12,27 @@ function getDocumentId(slug: string) {
   return separatorIndex < 0 ? slug : slug.slice(separatorIndex + 2);
 }
 
-// Validate the app's x-auth token with the Neup account service before serving a private document.
-async function isAuthenticatedRequest(request: Request) {
+// Use x-auth exclusively when present; use account cookies only when the header is absent.
+function getAuthToken(request: Request) {
+  if (request.headers.has('x-auth')) return request.headers.get('x-auth');
+
   const cookieHeader = request.headers.get('cookie') || '';
+  const cookie = cookieHeader.split(';').map((part) => part.trim()).find((part) => part.startsWith('auth='))
+    || cookieHeader.split(';').map((part) => part.trim()).find((part) => part.startsWith('auth_account='));
+  if (!cookie) return null;
   try {
-    const accountCookie = cookieHeader.split(';').map((part) => part.trim()).find((part) => part.startsWith('auth_account='))?.slice('auth_account='.length);
-    const token = request.headers.get('x-auth') || (accountCookie ? decodeURIComponent(accountCookie) : '');
-    if (!token) return false;
-    const response = await fetch(ACCOUNT_AUTH_URL, {
-      headers: { Accept: 'application/json', 'x-auth-account': token },
-      cache: 'no-store',
-    });
-    if (!response.ok) return false;
-    const body = await response.json() as Record<string, unknown>;
-    return body.success !== false && !body.error && Boolean(body.accountId || body.id || body.account || body.profile || body.profileInfo);
+    return decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1));
   } catch {
-    return false;
+    return null;
   }
 }
 
 // Returns the generated PDF itself so the browser opens its native PDF viewer.
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   try {
-    if (!await isAuthenticatedRequest(request)) {
-      return NextResponse.json({ success: false, message: 'A valid account token is required.' }, { status: 401 });
+    const authentication = await validateAndUpsertAccount(getAuthToken(request));
+    if (!authentication.authenticated) {
+      return NextResponse.json({ success: false, error: { code: authentication.error, description: authentication.description } }, { status: authentication.status });
     }
     const { slug } = await params;
     const documentId = getDocumentId(slug);

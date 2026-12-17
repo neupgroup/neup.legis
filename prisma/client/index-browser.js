@@ -161,6 +161,15 @@ exports.Prisma.ErrorLogScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.AccountScalarFieldEnum = {
+  id: 'id',
+  displayName: 'displayName',
+  displayImage: 'displayImage',
+  type: 'type',
+  neupid: 'neupid',
+  details: 'details'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -206,7 +215,8 @@ exports.Prisma.ModelName = {
   DriveItem: 'DriveItem',
   Template: 'Template',
   Document: 'Document',
-  ErrorLog: 'ErrorLog'
+  ErrorLog: 'ErrorLog',
+  Account: 'Account'
 };
 
 /**

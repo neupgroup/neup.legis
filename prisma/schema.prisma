@@ -71,3 +71,14 @@ model ErrorLog {
 
   @@map("error_logs")
 }
+
+model Account {
+  id           String  @id @db.Uuid
+  displayName  String? @map("display_name")
+  displayImage String? @map("display_image")
+  type         String
+  neupid       String? @unique
+  details      Json?   @db.JsonB
+
+  @@map("accounts")
+}
