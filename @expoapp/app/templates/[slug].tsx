@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Text } from '@neup/components/ui/text';
 import { useAppTheme } from '@/components/theme/AppThemeProvider';
 import { ActionPill, DocumentMark, Eyebrow, Surface } from '@/components/elements/legis-ui';
-import { getTemplate, type LegisTemplate } from '@/services/legis';
+import { getTemplate, LEGIS_BASE_URL, type LegisTemplate } from '@/services/legis';
 
 // Keep the template detail loading state in the same screen component.
 function TemplateDetailSkeleton() {
@@ -31,8 +31,7 @@ export default function TemplateDetailScreen() {
 
   // Continue in Legis' existing guided generator for the selected template.
   async function openGenerator() {
-    const base = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://neupgroup.com/legis').replace(/\/$/, '');
-    await WebBrowser.openBrowserAsync(`${base}/document-generator/${encodeURIComponent(slug || '')}/new`);
+    await WebBrowser.openBrowserAsync(`${LEGIS_BASE_URL}/document-generator/${encodeURIComponent(slug || '')}/new`);
   }
 
   return <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: colors.background }]}><ScrollView contentContainerStyle={styles.content}>

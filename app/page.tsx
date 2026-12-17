@@ -46,7 +46,7 @@ export default function Home() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       <div className="mb-12">
-        <h1 className="text-4xl md:text-5xl font-bold text-foreground font-headline">Welcome to NeupLegis</h1>
+        <h1 className="text-4xl md:text-5xl font-bold text-foreground font-headline">Welcome to Neup.Legis</h1>
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl">
           Your AI-powered legal partner. Streamline your legal processes, from research and document generation to finding the right lawyer.
         </p>

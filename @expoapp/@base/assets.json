@@ -1,0 +1,14 @@
+{
+    "logo": {
+        "main": null,
+        "altText": "Neup.Legis logo"
+    },
+    "favicon": {
+        "path": null,
+        "altText": "Neup.Legis"
+    },
+    "splashScreen": {
+        "backgroundColor": "#f6f6f2",
+        "altText": "Neup.Legis"
+    }
+}

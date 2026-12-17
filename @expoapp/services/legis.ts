@@ -1,6 +1,7 @@
 import { runApi } from '@neup/core/infrastructure/api';
+import application from '@base/application.json';
 
-const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://neupgroup.com/legis').replace(/\/$/, '');
+export const LEGIS_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || `https://${application.domain}${application.basepath}`).replace(/\/$/, '');
 
 export type LegisDocument = {
   id: string;
@@ -25,7 +26,7 @@ type ApiEnvelope<T> = { success?: boolean; data?: T; message?: string };
 
 // Fetch and validate the document library response from the Legis API.
 export async function listDocuments(): Promise<LegisDocument[]> {
-  const response = await runApi<ApiEnvelope<LegisDocument[]>>({ baseUrl: API_BASE_URL, path: '/api/documents' });
+  const response = await runApi<ApiEnvelope<LegisDocument[]>>({ baseUrl: LEGIS_BASE_URL, path: '/api/documents' });
   if (!response.ok || response.body?.success === false || !Array.isArray(response.body?.data)) {
     throw new Error(response.body?.message || 'Documents are temporarily unavailable.');
   }
@@ -34,7 +35,7 @@ export async function listDocuments(): Promise<LegisDocument[]> {
 
 // Fetch and validate the published document template collection.
 export async function listTemplates(): Promise<LegisTemplate[]> {
-  const response = await runApi<ApiEnvelope<LegisTemplate[]>>({ baseUrl: API_BASE_URL, path: '/api/templates' });
+  const response = await runApi<ApiEnvelope<LegisTemplate[]>>({ baseUrl: LEGIS_BASE_URL, path: '/api/templates' });
   if (!response.ok || response.body?.success === false || !Array.isArray(response.body?.data)) {
     throw new Error(response.body?.message || 'Templates are temporarily unavailable.');
   }
@@ -43,7 +44,7 @@ export async function listTemplates(): Promise<LegisTemplate[]> {
 
 // Fetch one template using its lowercase slug--uuid route value.
 export async function getTemplate(slug: string): Promise<LegisTemplate> {
-  const response = await runApi<ApiEnvelope<LegisTemplate>>({ baseUrl: API_BASE_URL, path: `/api/templates/${encodeURIComponent(slug)}` });
+  const response = await runApi<ApiEnvelope<LegisTemplate>>({ baseUrl: LEGIS_BASE_URL, path: `/api/templates/${encodeURIComponent(slug)}` });
   if (!response.ok || response.body?.success === false || !response.body?.data) {
     throw new Error(response.body?.message || 'This template could not be found.');
   }

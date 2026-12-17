@@ -1,6 +1,8 @@
-# Legis mobile app
+# Neup.Legis mobile app
 
-This Expo Router app provides a mobile workspace for Legis documents and legal templates. Its typography, colors, rounded surfaces, and spacing follow the visual style of Neup Estate's Expo app.
+This Expo Router app is the mobile workspace for Neup.Legis, an all-in-one legal assistance application for legal research, AI support, documents, guided legal actions, case filing, and legal-service discovery. It uses Legis's Outfit typography, olive and gold palette, rounded surfaces, and spacious layouts.
+
+The application base path is `/legis`.
 
 ## Start
 

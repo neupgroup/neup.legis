@@ -1,0 +1,68 @@
+{
+    "color": {
+        "primary": {
+            "50": "#F6F6F2",
+            "100": "#EEEEEA",
+            "200": "#E3E3DD",
+            "300": "#D1D1C8",
+            "400": "#A6A68F",
+            "500": "#333300",
+            "600": "#2A2A00",
+            "700": "#222200",
+            "800": "#1A1A00",
+            "900": "#111100",
+            "950": "#080800",
+            "1000": "#000000"
+        },
+        "accent": {
+            "50": "#FBF8EF",
+            "100": "#F4EEDB",
+            "300": "#E2D2A0",
+            "500": "#CBB26A",
+            "700": "#927A3B",
+            "900": "#55451F"
+        }
+    },
+    "spacing": {
+        "small": "4px",
+        "medium": "8px",
+        "large": "16px",
+        "extraLarge": "32px"
+    },
+    "cornering": {
+        "small": "4px",
+        "medium": "8px",
+        "large": "16px",
+        "extraLarge": "32px"
+    },
+    "elements": {
+        "theme.dark": {
+            "seperator": "#colors.primary.500",
+            "button": {
+                "background": "#colors.primary.500",
+                "text": "#FFFFFF"
+            }
+        },
+        "theme.light": {
+            "seperator": "#colors.primary.500",
+            "button": {
+                "background": "#colors.primary.500",
+                "text": "#FFFFFF"
+            }
+        },
+        "theme.black": {
+            "seperator": "#colors.primary.500",
+            "button": {
+                "background": "#colors.primary.500",
+                "text": "#FFFFFF"
+            }
+        }
+    },
+    "typography": {
+        "fontFamily": {
+            "primary": "Outfit, sans-serif",
+            "secondary": "Arial, sans-serif"
+        },
+        "customStyles": {}
+    }
+}

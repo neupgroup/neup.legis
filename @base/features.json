@@ -1,0 +1,35 @@
+{
+    "native.database": {
+        "type": "postgresql",
+        "interactionLayer": "prisma",
+        "isRequired": true
+    },
+    "legal.assistant": {
+        "type": "ai-assisted-legal-support",
+        "isRequired": true
+    },
+    "legal.documentGenerator": {
+        "type": "template-based-document-generation",
+        "isRequired": true
+    },
+    "legal.documentLibrary": {
+        "type": "uploaded-and-generated-documents",
+        "isRequired": true
+    },
+    "legal.knowledgeBase": {
+        "type": "laws-cases-and-legal-research",
+        "isRequired": true
+    },
+    "legal.actions": {
+        "type": "guided-legal-actions",
+        "isRequired": true
+    },
+    "legal.marketplace": {
+        "type": "lawyer-and-legal-service-discovery",
+        "isRequired": true
+    },
+    "legal.caseFiling": {
+        "type": "case-filing-assistance",
+        "isRequired": true
+    }
+}

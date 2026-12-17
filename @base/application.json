@@ -1,0 +1,7 @@
+{
+    "type": "expo",
+    "exists": true,
+    "domain": "neupgroup.com",
+    "basepath": "/legis",
+    "permissions": ["camera", "photoLibrary", "notifications"]
+}

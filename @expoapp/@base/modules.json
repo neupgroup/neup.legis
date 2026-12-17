@@ -1,0 +1,24 @@
+[
+    {
+        "name": "neup.drive",
+        "isRequired": true,
+        "relocation": {
+            "from": "",
+            "to": ""
+        }
+    },
+    {
+        "name": "neup.notifications",
+        "isRequired": true,
+        "methods": [
+            "push",
+            "mail",
+            "toast"
+        ]
+    },
+    {
+        "name": "neup.account",
+        "isRequired": true,
+        "accountSystem": "neupId.remote"
+    }
+]

@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Text } from '@neup/components/ui/text';
 import { useAppTheme } from '@/components/theme/AppThemeProvider';
 import { ActionPill, DocumentMark, Eyebrow, Surface } from '@/components/elements/legis-ui';
-import { listDocuments, type LegisDocument } from '@/services/legis';
+import { LEGIS_BASE_URL, listDocuments, type LegisDocument } from '@/services/legis';
 
 // Show document row placeholders while the Legis library is loading.
 function DocumentsSkeleton() {
@@ -37,8 +37,7 @@ export default function DocumentsScreen() {
 
   // Open the existing Legis upload flow for file selection and document metadata.
   async function openUpload() {
-    const base = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://neupgroup.com/legis').replace(/\/$/, '');
-    await WebBrowser.openBrowserAsync(`${base}/documents/uploads`);
+    await WebBrowser.openBrowserAsync(`${LEGIS_BASE_URL}/documents/uploads`);
   }
 
   return (

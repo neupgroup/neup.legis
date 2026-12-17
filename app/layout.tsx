@@ -4,8 +4,8 @@ import { MainLayout } from '@/components/layout/main-layout';
 import { Toaster } from '@neup/components/ui/toast';
 
 export const metadata: Metadata = {
-  title: 'NeupLegis',
-  description: 'Your AI-Powered Legal Partner',
+  title: 'Neup.Legis',
+  description: 'An all-in-one legal assistance application for research, documents, cases, and access to legal services.',
 };
 
 export default function RootLayout({

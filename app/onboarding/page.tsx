@@ -9,7 +9,7 @@ export default function OnboardingPage() {
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-2xl mx-auto">
       <header className="text-center md:text-left">
-        <h1 className="text-3xl font-bold font-headline">Welcome to NeupLegis</h1>
+        <h1 className="text-3xl font-bold font-headline">Welcome to Neup.Legis</h1>
         <p className="text-muted-foreground mt-2">Let's get your profile set up to get started.</p>
       </header>
 

@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Text } from '@neup/components/ui/text';
 import { useAppTheme } from '@/components/theme/AppThemeProvider';
 import { ActionPill, DocumentMark, Eyebrow, Surface } from '@/components/elements/legis-ui';
-import { listDocuments, type LegisDocument } from '@/services/legis';
+import { LEGIS_BASE_URL, listDocuments, type LegisDocument } from '@/services/legis';
 
 // Keep detail screen loading placeholders next to the document view.
 function DocumentDetailSkeleton() {
@@ -36,8 +36,7 @@ export default function DocumentDetailScreen() {
 
   // Continue in Legis' existing document viewer for the selected file.
   async function openDocument() {
-    const base = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://neupgroup.com/legis').replace(/\/$/, '');
-    await WebBrowser.openBrowserAsync(`${base}/documents/${encodeURIComponent(slug || '')}`);
+    await WebBrowser.openBrowserAsync(`${LEGIS_BASE_URL}/documents/${encodeURIComponent(slug || '')}`);
   }
 
   return <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: colors.background }]}><ScrollView contentContainerStyle={styles.content}>

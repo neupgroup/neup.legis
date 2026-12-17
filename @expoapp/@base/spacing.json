@@ -3,6 +3,12 @@
         "betweenSections" : "32dp",
         "beforeItem" : "8dp",
         "betweenItems" : "16dp",
-        "betweenItemsSmall" : "8dp"
+    "betweenItemsSmall" : "8dp"
+    },
+    "cornering": {
+        "small": "4dp",
+        "medium": "8dp",
+        "large": "16dp",
+        "extraLarge": "32dp"
     }
 }
