@@ -13,7 +13,7 @@
     "postinstall": "npm run setup -- --mode postinstall",
     "postinstall:prisma": "prisma generate",
     "install:playwright": "playwright install chromium",
-    "prebuild": "npm run setup -- --mode prebuild",
+    "prebuild": "npm run setup -- --mode prebuild && PLAYWRIGHT_BROWSERS_PATH=0 npm run install:playwright",
     "postbuild": "npm run setup -- --mode postbuild",
     "predev": "npm run setup -- --mode predev",
     "dev": "prisma generate && next dev --experimental-https --hostname dev.neupgroup.com --port 53447",

@@ -3,6 +3,9 @@ import { prisma } from '@neup/core/database/prisma';
 import { renderHtmlToPdf } from '@/lib/html-to-pdf';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const ACCOUNT_AUTH_URL = 'https://neupgroup.com/account/bridge/api.v1/auth/me';
 
 // Resolves the generated document identifier from its title--id route slug.
 function getDocumentId(slug: string) {
@@ -10,9 +13,31 @@ function getDocumentId(slug: string) {
   return separatorIndex < 0 ? slug : slug.slice(separatorIndex + 2);
 }
 
+// Validate the app's x-auth token with the Neup account service before serving a private document.
+async function isAuthenticatedRequest(request: Request) {
+  const cookieHeader = request.headers.get('cookie') || '';
+  try {
+    const accountCookie = cookieHeader.split(';').map((part) => part.trim()).find((part) => part.startsWith('auth_account='))?.slice('auth_account='.length);
+    const token = request.headers.get('x-auth') || (accountCookie ? decodeURIComponent(accountCookie) : '');
+    if (!token) return false;
+    const response = await fetch(ACCOUNT_AUTH_URL, {
+      headers: { Accept: 'application/json', 'x-auth-account': token },
+      cache: 'no-store',
+    });
+    if (!response.ok) return false;
+    const body = await response.json() as Record<string, unknown>;
+    return body.success !== false && !body.error && Boolean(body.accountId || body.id || body.account || body.profile || body.profileInfo);
+  } catch {
+    return false;
+  }
+}
+
 // Returns the generated PDF itself so the browser opens its native PDF viewer.
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   try {
+    if (!await isAuthenticatedRequest(request)) {
+      return NextResponse.json({ success: false, message: 'A valid account token is required.' }, { status: 401 });
+    }
     const { slug } = await params;
     const documentId = getDocumentId(slug);
     const document = await prisma.document.findUnique({ where: { id: documentId } });

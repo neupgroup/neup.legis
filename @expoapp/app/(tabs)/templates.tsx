@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Text } from '@neup/components/ui/text';
 import { useAppTheme } from '@/components/theme/AppThemeProvider';
-import { ActionPill, DocumentMark, Eyebrow, Surface } from '@/components/elements/legis-ui';
+import { ActionPill, CardGroup, DocumentMark, Eyebrow, SegmentedCard, Surface } from '@/components/elements/legis-ui';
 import { listTemplates, type LegisTemplate } from '@/services/legis';
 
 // Show template card placeholders while the catalog is loading.
@@ -41,7 +41,7 @@ export default function TemplatesScreen() {
         <Surface style={styles.intro}><View style={[styles.introIcon, { backgroundColor: colors.subtle }]}><Text size={24} color={colors.accent}>§</Text></View><View style={styles.introCopy}><Text size={15} color={colors.text} style={styles.cardTitle}>A thoughtful place to begin</Text><Text size={12} lineHeight={18} color={colors.muted}>Choose a template, add your details, and review your document.</Text></View></Surface>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search legal templates" placeholderTextColor={colors.muted} style={[styles.search, { backgroundColor: colors['background-card'], borderColor: colors.border, color: colors.text }]} />
         <Text size={13} color={colors.muted} style={styles.resultCount}>{loading ? 'Finding templates' : `${filtered.length} ${filtered.length === 1 ? 'template' : 'templates'}`}</Text>
-        {loading ? <TemplatesSkeleton /> : error ? <Surface style={styles.message}><Text size={15} color={colors.text} style={styles.cardTitle}>Templates aren’t available right now</Text><Text size={13} color={colors.muted}>{error}</Text><ActionPill label="Try again" onPress={() => void loadTemplates()} /></Surface> : filtered.length ? filtered.map((template, index) => <TemplateCard key={template.id} template={template} tone={index % 3 === 1 ? 'amber' : index % 3 === 2 ? 'blue' : 'green'} onPress={() => router.push(`/templates/${templateRoute(template)}`)} colors={colors} />) : <Surface style={styles.message}><DocumentMark /><Text size={15} color={colors.text} style={styles.cardTitle}>{query ? 'No matching templates' : 'No templates published yet'}</Text><Text size={13} color={colors.muted}>{query ? 'Try a different search.' : 'Published legal templates will appear here.'}</Text></Surface>}
+        {loading ? <TemplatesSkeleton /> : error ? <Surface style={styles.message}><Text size={15} color={colors.text} style={styles.cardTitle}>Templates aren’t available right now</Text><Text size={13} color={colors.muted}>{error}</Text><ActionPill label="Try again" onPress={() => void loadTemplates()} /></Surface> : filtered.length ? <CardGroup>{filtered.map((template, index) => <TemplateCard key={template.id} template={template} tone={index % 3 === 1 ? 'amber' : index % 3 === 2 ? 'blue' : 'green'} onPress={() => router.push(`/templates/${templateRoute(template)}`)} colors={colors} />)}</CardGroup> : <Surface style={styles.message}><DocumentMark /><Text size={15} color={colors.text} style={styles.cardTitle}>{query ? 'No matching templates' : 'No templates published yet'}</Text><Text size={13} color={colors.muted}>{query ? 'Try a different search.' : 'Published legal templates will appear here.'}</Text></Surface>}
       </ScrollView>
     </SafeAreaView>
   );
@@ -54,7 +54,7 @@ function templateRoute(template: LegisTemplate) {
 
 // Render a template's purpose and open its detail view.
 function TemplateCard({ template, tone, onPress, colors }: { template: LegisTemplate; tone: 'green' | 'amber' | 'blue'; onPress: () => void; colors: ReturnType<typeof useAppTheme>['colors'] }) {
-  return <Surface style={styles.templateCard}><Pressable onPress={onPress}><DocumentMark tone={tone} /></Pressable><View style={styles.templateCopy}><Text onPress={onPress} size={16} color={colors.text} style={styles.cardTitle}>{template.title}</Text><Text onPress={onPress} size={13} lineHeight={19} color={colors.muted} numberOfLines={3}>{template.description || 'A guided template for creating a legal document.'}</Text><Text onPress={onPress} size={12} color={colors.accent} style={styles.cardAction}>View template  →</Text></View></Surface>;
+  return <SegmentedCard style={styles.templateCard} onPress={onPress}><DocumentMark tone={tone} /><View style={styles.templateCopy}><Text size={16} color={colors.text} style={styles.cardTitle}>{template.title}</Text><Text size={13} lineHeight={19} color={colors.muted} numberOfLines={3}>{template.description || 'A guided template for creating a legal document.'}</Text><Text size={12} color={colors.accent} style={styles.cardAction}>View template  →</Text></View></SegmentedCard>;
 }
 
 const styles = StyleSheet.create({

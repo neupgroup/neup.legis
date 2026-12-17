@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Text } from '@neup/components/ui/text';
 import { useAppTheme } from '@/components/theme/AppThemeProvider';
-import { ActionPill, BrandMark, DocumentMark, Eyebrow, Surface } from '@/components/elements/legis-ui';
+import { ActionPill, BrandMark, CardGroup, DocumentMark, Eyebrow, SegmentedCard, Surface } from '@/components/elements/legis-ui';
 import { listDocuments, listTemplates, type LegisDocument, type LegisTemplate } from '@/services/legis';
 
 // Keep generated document loading placeholders beside the dashboard they represent.
@@ -54,10 +54,10 @@ export default function HomeScreen() {
         <View style={styles.quickActions}><QuickAction icon="▤" title="My documents" subtitle={`${documents.length} saved`} onPress={() => router.push('/(tabs)/documents')} colors={colors} /><QuickAction icon="✧" title="Find a template" subtitle={`${templates.length} ready to use`} onPress={() => router.push('/(tabs)/templates')} colors={colors} /></View>
 
         <View style={styles.sectionHeader}><View><Eyebrow>KEEP YOUR WORK MOVING</Eyebrow><Text size={21} color={colors.text} style={styles.sectionTitle}>Recent documents</Text></View><Text onPress={() => router.push('/(tabs)/documents')} size={13} color={colors.accent} style={styles.seeAll}>See all  →</Text></View>
-        {loading ? <HomeSkeleton /> : error ? <Surface><Text size={14} color={colors.muted}>{error}</Text><Text onPress={() => void loadDashboard()} size={14} color={colors.accent} style={styles.retry}>Try again</Text></Surface> : documents.length ? documents.slice(0, 3).map((document) => <DocumentRow key={document.id} document={document} onPress={() => router.push(`/documents/${documentRoute(document)}`)} colors={colors} />) : <Surface style={styles.empty}><DocumentMark /><Text size={16} color={colors.text} style={styles.cardTitle}>Your documents will live here</Text><Text size={13} lineHeight={19} color={colors.muted}>Start with a template or upload a document to build your library.</Text></Surface>}
+        {loading ? <HomeSkeleton /> : error ? <Surface><Text size={14} color={colors.muted}>{error}</Text><Text onPress={() => void loadDashboard()} size={14} color={colors.accent} style={styles.retry}>Try again</Text></Surface> : documents.length ? <CardGroup>{documents.slice(0, 3).map((document) => <DocumentRow key={document.id} document={document} onPress={() => router.push(`/documents/${documentRoute(document)}`)} colors={colors} />)}</CardGroup> : <Surface style={styles.empty}><DocumentMark /><Text size={16} color={colors.text} style={styles.cardTitle}>Your documents will live here</Text><Text size={13} lineHeight={19} color={colors.muted}>Start with a template or upload a document to build your library.</Text></Surface>}
 
         <View style={styles.sectionHeader}><View><Eyebrow>BUILT FOR EVERYDAY LEGAL NEEDS</Eyebrow><Text size={21} color={colors.text} style={styles.sectionTitle}>Popular templates</Text></View><Text onPress={() => router.push('/(tabs)/templates')} size={13} color={colors.accent} style={styles.seeAll}>Explore  →</Text></View>
-        {loading ? <View style={styles.templateSkeleton}>{[0, 1].map((item) => <View key={item} style={[styles.templateSkeletonCard, { backgroundColor: colors['background--lvl1'] }]} />)}</View> : templates.slice(0, 4).map((template, index) => <TemplateRow key={template.id} template={template} tone={index % 3 === 1 ? 'amber' : index % 3 === 2 ? 'blue' : 'green'} onPress={() => router.push(`/templates/${templateRoute(template)}`)} colors={colors} />)}
+        {loading ? <View style={styles.templateSkeleton}>{[0, 1].map((item) => <View key={item} style={[styles.templateSkeletonCard, { backgroundColor: colors['background--lvl1'] }]} />)}</View> : <CardGroup>{templates.slice(0, 4).map((template, index) => <TemplateRow key={template.id} template={template} tone={index % 3 === 1 ? 'amber' : index % 3 === 2 ? 'blue' : 'green'} onPress={() => router.push(`/templates/${templateRoute(template)}`)} colors={colors} />)}</CardGroup>}
       </ScrollView>
     </SafeAreaView>
   );
@@ -83,12 +83,12 @@ function QuickAction({ icon, title, subtitle, onPress, colors }: { icon: string;
 // Render a single recent document row for dashboard and library previews.
 function DocumentRow({ document, onPress, colors }: { document: LegisDocument; onPress: () => void; colors: ReturnType<typeof useAppTheme>['colors'] }) {
   const date = document.createdOn ? new Date(document.createdOn).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Saved document';
-  return <Surface style={styles.documentRow}><Pressable onPress={onPress}><DocumentMark tone={document.creationMethod === 'uploaded' ? 'blue' : 'green'} /></Pressable><View style={styles.rowText}><Text onPress={onPress} size={15} color={colors.text} style={styles.cardTitle} numberOfLines={1}>{document.name}</Text><Text onPress={onPress} size={12} color={colors.muted}>{document.creationMethod === 'uploaded' ? 'Uploaded' : 'Created'} · {date}</Text></View><Text onPress={onPress} size={21} color={colors.muted}>›</Text></Surface>;
+  return <SegmentedCard style={styles.documentRow} onPress={onPress}><DocumentMark tone={document.creationMethod === 'uploaded' ? 'blue' : 'green'} /><View style={styles.rowText}><Text size={15} color={colors.text} style={styles.cardTitle} numberOfLines={1}>{document.name}</Text><Text size={12} color={colors.muted}>{document.creationMethod === 'uploaded' ? 'Uploaded' : 'Created'} · {date}</Text></View><Text size={21} color={colors.muted}>›</Text></SegmentedCard>;
 }
 
 // Render a template preview row with a category color and concise description.
 function TemplateRow({ template, tone, onPress, colors }: { template: LegisTemplate; tone: 'green' | 'amber' | 'blue'; onPress: () => void; colors: ReturnType<typeof useAppTheme>['colors'] }) {
-  return <Surface style={styles.templateRow}><Pressable onPress={onPress}><DocumentMark tone={tone} /></Pressable><View style={styles.rowText}><Text onPress={onPress} size={15} color={colors.text} style={styles.cardTitle} numberOfLines={1}>{template.title}</Text><Text onPress={onPress} size={12} color={colors.muted} numberOfLines={2}>{template.description || 'A guided legal document template'}</Text></View><Text onPress={onPress} size={21} color={colors.muted}>›</Text></Surface>;
+  return <SegmentedCard style={styles.templateRow} onPress={onPress}><DocumentMark tone={tone} /><View style={styles.rowText}><Text size={15} color={colors.text} style={styles.cardTitle} numberOfLines={1}>{template.title}</Text><Text size={12} color={colors.muted} numberOfLines={2}>{template.description || 'A guided legal document template'}</Text></View><Text size={21} color={colors.muted}>›</Text></SegmentedCard>;
 }
 
 const styles = StyleSheet.create({

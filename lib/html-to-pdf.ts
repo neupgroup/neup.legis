@@ -1,5 +1,3 @@
-import { chromium } from 'playwright';
-
 type PageSetup = { size: string; orientation: 'portrait' | 'landscape'; width?: number; height?: number; margins: { top: number; right: number; bottom: number; left: number }; header: string; footer: string };
 type DocumentLayout = PageSetup;
 const paperSizes: Record<string, { width: number; height: number }> = { A4: { width: 794, height: 1123 }, A3: { width: 1123, height: 1587 }, Letter: { width: 816, height: 1056 }, Legal: { width: 816, height: 1344 } };
@@ -72,11 +70,13 @@ async function buildPrintDocument(html: string, watermark: boolean, pageSetup?: 
 // Converts the template's HTML to a PDF using Chromium's browser print renderer.
 export async function renderHtmlToPdf(html: string, options: { watermark?: boolean; pageSetup?: unknown } = {}) {
   const { documentHtml, layout } = await buildPrintDocument(html, options.watermark === true, options.pageSetup);
+  process.env.PLAYWRIGHT_BROWSERS_PATH = '0';
+  const { chromium } = await import('playwright');
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
   try {
     const page = await browser.newPage();
-    await page.setContent(documentHtml, { waitUntil: 'networkidle' });
-      await page.evaluate(() => document.fonts.ready.then(() => true));
+    await page.setContent(documentHtml, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 5_000))]));
     return await page.pdf({
       printBackground: true,
       preferCSSPageSize: true,

@@ -8,10 +8,13 @@ export type LegisDocument = {
   name: string;
   slug?: string;
   date?: string | null;
+  time?: string | null;
   createdOn?: string;
+  createdBy?: string;
   creationMethod?: 'generated' | 'uploaded';
   status?: string;
   url?: string;
+  details?: { mimeType?: string; originalName?: string } | null;
 };
 
 export type LegisTemplate = {
@@ -31,6 +34,17 @@ export async function listDocuments(): Promise<LegisDocument[]> {
     throw new Error(response.body?.message || 'Documents are temporarily unavailable.');
   }
   return response.body.data.filter((document) => !['trashed', 'deleted'].includes(String(document.status || '').toLowerCase()));
+}
+
+// Build the in-app viewer URL from the generated-document API or uploaded file URL.
+export function getDocumentViewerUrl(document: LegisDocument, routeSlug: string): string {
+  if (document.creationMethod === 'generated') {
+    return `${LEGIS_BASE_URL}/bridge/api.v1/preview/${encodeURIComponent(routeSlug)}`;
+  }
+  if (!document.url) throw new Error('This uploaded document does not have a viewable file URL.');
+  return /^https?:\/\//i.test(document.url)
+    ? document.url
+    : `${LEGIS_BASE_URL}/${document.url.replace(/^\/+/, '')}`;
 }
 
 // Fetch and validate the published document template collection.
