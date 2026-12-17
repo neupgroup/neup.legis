@@ -1,3 +1,6 @@
+import { access, readdir } from 'node:fs/promises';
+import path from 'node:path';
+
 type PageSetup = { size: string; orientation: 'portrait' | 'landscape'; width?: number; height?: number; margins: { top: number; right: number; bottom: number; left: number }; header: string; footer: string };
 type DocumentLayout = PageSetup;
 const paperSizes: Record<string, { width: number; height: number }> = { A4: { width: 794, height: 1123 }, A3: { width: 1123, height: 1587 }, Letter: { width: 816, height: 1056 }, Legal: { width: 816, height: 1344 } };
@@ -70,7 +73,13 @@ async function buildPrintDocument(html: string, watermark: boolean, pageSetup?: 
 // Converts the template's HTML to a PDF using Chromium's browser print renderer.
 export async function renderHtmlToPdf(html: string, options: { watermark?: boolean; pageSetup?: unknown } = {}) {
   const { documentHtml, layout } = await buildPrintDocument(html, options.watermark === true, options.pageSetup);
-  process.env.PLAYWRIGHT_BROWSERS_PATH = '0';
+  const packagedBrowsersPath = path.join(process.cwd(), 'node_modules', 'playwright-core', '.local-browsers');
+  const hasPackagedBrowser = await hasInstalledBrowser(packagedBrowsersPath);
+  if (!process.env.PLAYWRIGHT_BROWSERS_PATH && hasPackagedBrowser) {
+    process.env.PLAYWRIGHT_BROWSERS_PATH = '0';
+  } else if (process.env.PLAYWRIGHT_BROWSERS_PATH === '0' && !hasPackagedBrowser) {
+    delete process.env.PLAYWRIGHT_BROWSERS_PATH;
+  }
   const { chromium } = await import('playwright');
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
   try {
@@ -90,5 +99,24 @@ export async function renderHtmlToPdf(html: string, options: { watermark?: boole
     });
   } finally {
     await browser.close();
+  }
+}
+
+// Detect whether the production build contains Playwright's browser package before selecting its local path.
+async function hasInstalledBrowser(directory: string): Promise<boolean> {
+  try {
+    const entries = await readdir(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      const entryPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (await hasInstalledBrowser(entryPath)) return true;
+      } else if (entry.name === 'chrome' || entry.name === 'chrome-headless-shell' || entry.name === 'Google Chrome for Testing') {
+        await access(entryPath);
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
   }
 }
