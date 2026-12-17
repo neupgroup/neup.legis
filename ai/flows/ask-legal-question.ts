@@ -8,8 +8,8 @@
  * - AskLegalQuestionOutput - The return type for the askLegalQuestion function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { createNiaResponse } from '@neup/logica/intelligence/responses';
+import { z } from 'zod';
 
 const AskLegalQuestionInputSchema = z.object({
   question: z.string().describe('The legal question asked by the user.'),
@@ -23,24 +23,17 @@ const AskLegalQuestionOutputSchema = z.object({
 export type AskLegalQuestionOutput = z.infer<typeof AskLegalQuestionOutputSchema>;
 
 export async function askLegalQuestion(input: AskLegalQuestionInput): Promise<AskLegalQuestionOutput> {
-  return askLegalQuestionFlow(input);
+  const response = await createNiaResponse({
+    input: [
+      { type: 'text', role: 'system', text: 'You are a legal expert. Answer legal questions with two clearly labeled sections: Relevant Laws and Potential Cases. Clearly identify uncertainty and do not invent citations.' },
+      { type: 'text', role: 'user', text: input.question },
+    ],
+  });
+  const answer = response.data.output.map((item) => item.value).join('\n').trim();
+  const laws = answer.match(/relevant laws\s*:?\s*([\s\S]*?)(?=potential cases\s*:?|$)/i)?.[1]?.trim();
+  const cases = answer.match(/potential cases\s*:?\s*([\s\S]*)/i)?.[1]?.trim();
+  return {
+    relevantLaws: laws || answer,
+    potentialCases: cases || 'No specific cases were identified in the response.',
+  };
 }
-
-const prompt = ai.definePrompt({
-  name: 'askLegalQuestionPrompt',
-  input: {schema: AskLegalQuestionInputSchema},
-  output: {schema: AskLegalQuestionOutputSchema},
-  prompt: `You are a legal expert. Answer the following legal question by providing relevant laws and potential cases.\n\nQuestion: {{{question}}}`,
-});
-
-const askLegalQuestionFlow = ai.defineFlow(
-  {
-    name: 'askLegalQuestionFlow',
-    inputSchema: AskLegalQuestionInputSchema,
-    outputSchema: AskLegalQuestionOutputSchema,
-  },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
-  }
-);

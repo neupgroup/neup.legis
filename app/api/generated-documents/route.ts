@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@neup/core/database/prisma';
-import type { Document as PrismaDocument } from '@prisma/client';
+import type { Document as PrismaDocument } from '@/prisma/client';
 import { getAppBasePath } from '@/lib/app-base-path';
 
 type GenerationData = {

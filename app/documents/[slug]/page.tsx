@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { format } from 'date-fns';
 import { ArrowLeft, Calendar, Clock3, FileText, Printer, ShieldAlert } from 'lucide-react';
-import type { Document as PrismaDocument } from '@prisma/client';
+import type { Document as PrismaDocument } from '@/prisma/client';
 import { prisma } from '@neup/core/database/prisma';
 import { Button } from '@neup/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup/components/ui/card';

@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model DriveItem {
+  id        String   @id @default(uuid())
+  title     String
+  category  String
+  status    String   @default("Placeholder")
+  createdAt DateTime @default(now()) @db.Timestamp
+  updatedAt DateTime @updatedAt @db.Timestamp
+
+  @@map("drive_items")
+}
+
+model Template {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug        String   @unique
+  title       String
+  description String?
+  fields      Json     @default("{}") @db.JsonB
+  body        String   @default("")
+  pageSetup   Json     @default("{}") @map("page_setup") @db.JsonB
+  createdOn   DateTime @default(now()) @map("created_on") @db.Timestamp
+  updatedOn   DateTime @updatedAt @map("updated_on") @db.Timestamp
+
+  @@map("templates")
+}
+
+model Document {
+  id             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String                 @db.VarChar(256)
+  date           DateTime?              @db.Date
+  time           DateTime?              @db.Time(0)
+  url            String                 @db.VarChar(256)
+  creationMethod DocumentCreationMethod @map("creation_method")
+  createdOn      DateTime               @default(now()) @map("created_on") @db.Timestamp
+  createdBy      String                 @map("created_by")
+  details        Json?                  @db.JsonB
+  status         DocumentStatus         @default(active)
+
+  @@map("documents")
+}
+
+enum DocumentCreationMethod {
+  generated
+  uploaded
+
+  @@map("document_creation_method")
+}
+
+enum DocumentStatus {
+  active
+  pending
+  trashed
+  deleted
+
+  @@map("document_status")
+}
+
+model ErrorLog {
+  id        String   @id @default(uuid())
+  message   String
+  context   Json?
+  createdAt DateTime @default(now()) @db.Timestamp
+
+  @@map("error_logs")
+}
