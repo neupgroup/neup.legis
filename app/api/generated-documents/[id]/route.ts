@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@neup/core/database/prisma';
+import { getAuthTokenFromRequest, resolveProfileAccount } from '@/lib/profile-accounts';
 
 export async function GET(
   request: NextRequest,
@@ -7,10 +8,13 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const profileId = new URL(request.url).searchParams.get('profile');
+    const profile = await resolveProfileAccount(profileId, getAuthTokenFromRequest(request));
+    if (!profile.success) return NextResponse.json({ success: false, message: profile.description }, { status: profile.status });
     const document = await prisma.document.findUnique({
       where: { id },
     });
-    if (!document || document.creationMethod !== 'generated') {
+    if (!document || document.createdBy !== profile.accountId || document.creationMethod !== 'generated') {
       return NextResponse.json(
         { success: false, message: 'Document not found' },
         { status: 404 }

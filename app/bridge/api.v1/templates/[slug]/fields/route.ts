@@ -21,11 +21,11 @@ function getTemplateQuestions(body: string, configuredFields: unknown): Template
       .map((field) => [field.name as string, field] as const),
   );
   const names = Array.from(body.matchAll(/\{\{\{\s*([a-zA-Z][a-zA-Z0-9_.-]*)\s*\}\}\}/g), (match) => match[1]);
-  return Array.from(new Set(names)).filter((name) => !name.startsWith('universal.')).map((name) => {
+  return Array.from(new Set(names)).filter((name) => name.startsWith('input.')).map((name) => {
     const config = configByName.get(name);
     return {
       name,
-      label: typeof config?.label === 'string' ? config.label : name.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      label: typeof config?.label === 'string' ? config.label : name.slice('input.'.length).replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
       type: typeof config?.type === 'string' ? config.type : 'text',
       ...(typeof config?.placeholder === 'string' ? { placeholder: config.placeholder } : {}),
       required: config?.required !== false,

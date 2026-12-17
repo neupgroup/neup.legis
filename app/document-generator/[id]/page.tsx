@@ -16,21 +16,23 @@ import { format } from 'date-fns';
 
 interface Template {
   id: string;
+  routeSlug: string;
   title: string;
   description: string;
 }
 
 interface GeneratedDocument {
-    id: string;
+    slug: string;
     title: string;
     createdAt: string;
-    status: 'draft' | 'completed';
+    status: string;
 }
 
 export default function TemplateDetailPage(props: { params: Promise<{ id: string }> }) {
     const { id } = use(props.params);
     const { toast } = useToast();
     const searchParams = useSearchParams()
+    const profileId = searchParams.get('profile');
     
     const [template, setTemplate] = useState<Template | null>(null);
     const [documents, setDocuments] = useState<GeneratedDocument[]>([]);
@@ -51,10 +53,11 @@ export default function TemplateDetailPage(props: { params: Promise<{ id: string
         setLoading(true);
         const fetchTemplate = async () => {
             try {
-                const res = await fetch(`/api/templates/${id}`);
+                const basePath = process.env.NEXT_PUBLIC_APP_BASEPATH ?? '/legis';
+                const res = await fetch(`${basePath}/bridge/api.v1/templates/${encodeURIComponent(id)}`);
                 const json = await res.json();
                 if (json.success) {
-                    setTemplate(json.data);
+                    setTemplate(json.result);
                 } else {
                     toast({ variant: "destructive", title: "Error", description: json.message || "Template not found." });
                 }
@@ -68,17 +71,20 @@ export default function TemplateDetailPage(props: { params: Promise<{ id: string
         
         const fetchDocuments = async () => {
             try {
-                const res = await fetch(`/api/generated-documents?templateId=${id}`);
+                const basePath = process.env.NEXT_PUBLIC_APP_BASEPATH ?? '/legis';
+                const templateId = id.includes('--') ? id.slice(id.lastIndexOf('--') + 2) : id;
+                const params = new URLSearchParams({ templateId, ...(profileId ? { profile: profileId } : {}) });
+                const res = await fetch(`${basePath}/bridge/api.v1/generated-documents?${params}`);
                 const json = await res.json();
                 if (json.success) {
-                    setDocuments(json.data);
+                    setDocuments(json.result);
                 }
             } catch (error) {
                 console.error("Failed to fetch documents:", error);
             }
         };
         fetchDocuments();
-    }, [id, toast]);
+    }, [id, profileId, toast]);
 
     if (loading) {
         return (
@@ -111,7 +117,7 @@ export default function TemplateDetailPage(props: { params: Promise<{ id: string
     return (
         <div className="p-4 md:p-6 space-y-6">
              <Button variant="outline" size="sm" asChild>
-                <Link href="/document-generator">
+                <Link href={`/document-generator${profileId ? `?profile=${encodeURIComponent(profileId)}` : ''}`}>
                     <ChevronLeft className="mr-2 h-4 w-4" />
                     Back to Templates
                 </Link>
@@ -124,7 +130,7 @@ export default function TemplateDetailPage(props: { params: Promise<{ id: string
             
             <div className="flex justify-end">
                 <Button asChild>
-                    <Link href={`/document-generator/${id}/new`}>
+                    <Link href={`/document-generator/${id}/new${profileId ? `?profile=${encodeURIComponent(profileId)}` : ''}`}>
                         <FilePlus className="mr-2 h-4 w-4" />
                         Create New Document
                     </Link>
@@ -149,13 +155,13 @@ export default function TemplateDetailPage(props: { params: Promise<{ id: string
                            </TableHeader>
                            <TableBody>
                                {documents.map((doc) => (
-                                   <TableRow key={doc.id}>
+                               <TableRow key={doc.slug}>
                                        <TableCell className="font-medium">{doc.title || 'Untitled Document'}</TableCell>
                                        <TableCell>{doc.createdAt ? format(new Date(doc.createdAt), 'PPP') : 'N/A'}</TableCell>
                                        <TableCell><Badge variant="secondary">{doc.status}</Badge></TableCell>
                                        <TableCell className="text-right">
                                             <Button asChild variant="outline" size="sm">
-                                                <Link href={`/document-generator/document/${doc.id}`}>
+                                                <Link href={`/documents/${encodeURIComponent(doc.slug)}${profileId ? `?profile=${encodeURIComponent(profileId)}` : ''}`}>
                                                     View Document <ChevronRight className="h-4 w-4 ml-2"/>
                                                 </Link>
                                             </Button>

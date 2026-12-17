@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@neup/core/database/prisma';
 import type { Document as PrismaDocument } from '@/prisma/client';
 import { getAppBasePath } from '@/lib/app-base-path';
+import { getAuthTokenFromRequest, resolveProfileAccount } from '@/lib/profile-accounts';
 
 type GenerationData = {
   templateId?: string;
@@ -28,8 +29,10 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const templateId = searchParams.get('templateId');
+    const profile = await resolveProfileAccount(searchParams.get('profile'), getAuthTokenFromRequest(request));
+    if (!profile.success) return NextResponse.json({ success: false, message: profile.description }, { status: profile.status });
     const documents = await prisma.document.findMany({
-      where: { creationMethod: 'generated' },
+      where: { creationMethod: 'generated', createdBy: profile.accountId },
       orderBy: { createdOn: 'desc' },
     });
     const matchingDocuments = documents
@@ -51,6 +54,8 @@ export async function POST(request: NextRequest) {
     if (typeof body.templateId !== 'string' || !body.templateId || typeof body.htmlContent !== 'string') {
       return NextResponse.json({ success: false, message: 'Template and document content are required.' }, { status: 400 });
     }
+    const profile = await resolveProfileAccount(typeof body.profile === 'string' ? body.profile : null, getAuthTokenFromRequest(request));
+    if (!profile.success) return NextResponse.json({ success: false, message: profile.description }, { status: profile.status });
     const id = crypto.randomUUID();
     const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : 'Generated document';
     const titleSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 180) || 'document';
@@ -61,7 +66,7 @@ export async function POST(request: NextRequest) {
         name: title.slice(0, 256),
         url: `${getAppBasePath()}/bridge/api.v1/preview/${documentSlug}`.slice(0, 256),
         creationMethod: 'generated',
-        createdBy: 'system',
+        createdBy: profile.accountId,
         status: body.status === 'completed' ? 'active' : 'pending',
         details: {
           generationData: {

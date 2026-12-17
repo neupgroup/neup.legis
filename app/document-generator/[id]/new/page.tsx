@@ -4,6 +4,7 @@
 import { useActionState, useEffect, useState, use, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Button } from '@neup/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup/components/ui/card';
 import { Input } from '@neup/components/ui/input';
@@ -22,7 +23,7 @@ interface Template {
 function SubmitButton({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className="w-full">
+    <Button htmlType="submit" disabled={pending} className="w-full">
       {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
       {children}
     </Button>
@@ -31,12 +32,14 @@ function SubmitButton({ children }: { children: React.ReactNode }) {
 
 export default function NewDocumentFromTemplatePage(props: { params: Promise<{ id: string }> }) {
     const { id } = use(props.params);
+    const searchParams = useSearchParams();
+    const profileId = searchParams.get('profile');
     const { toast } = useToast();
     const [template, setTemplate] = useState<Template | null>(null);
     const [loading, setLoading] = useState(true);
     const formRef = useRef<HTMLFormElement>(null);
 
-    const [state, formAction] = useActionState(handleGenerateDocument.bind(null, id), {});
+    const [state, formAction] = useActionState(handleGenerateDocument.bind(null, id, profileId), {});
 
     useEffect(() => {
         if (state?.error) {
@@ -60,10 +63,11 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
             if (id) {
                 setLoading(true);
                 try {
-                    const res = await fetch(`/api/templates/${id}`);
+                    const basePath = process.env.NEXT_PUBLIC_APP_BASEPATH ?? '/legis';
+                    const res = await fetch(`${basePath}/bridge/api.v1/templates/${encodeURIComponent(id)}`);
                     const json = await res.json();
                     if (json.success) {
-                        setTemplate({ id: json.data.id, title: json.data.title });
+                        setTemplate({ id: json.result.id, title: json.result.title });
                     } else {
                         toast({ variant: "destructive", title: "Error", description: json.message || "Template not found." });
                     }
@@ -108,7 +112,7 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
     return (
         <div className="p-4 md:p-6 space-y-6 max-w-2xl mx-auto">
              <Button variant="outline" size="sm" asChild>
-                <Link href={`/document-generator/${id}`}>
+                <Link href={`/document-generator/${id}${profileId ? `?profile=${encodeURIComponent(profileId)}` : ''}`}>
                     <ChevronLeft className="mr-2 h-4 w-4" />
                     Back to Template
                 </Link>
@@ -159,7 +163,7 @@ export default function NewDocumentFromTemplatePage(props: { params: Promise<{ i
                     </CardHeader>
                     <CardContent>
                         <Button asChild className="w-full">
-                           <Link href={`/document-generator/document/${state.result.documentId}`}>
+                           <Link href={`/documents/${encodeURIComponent(state.result.documentSlug)}${profileId ? `?profile=${encodeURIComponent(profileId)}` : ''}`}>
                              <FileText className="mr-2 h-4 w-4" /> View Document
                            </Link>
                         </Button>

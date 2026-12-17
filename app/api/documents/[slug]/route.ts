@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@neup/core/database/prisma';
 import { logger } from '@neup/logica/logger';
+import { getAuthTokenFromRequest, resolveProfileAccount } from '@/lib/profile-accounts';
 
 const updateDocumentSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((date) => {
@@ -20,6 +21,9 @@ function slugifyDocumentName(name: string) {
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
     const { slug: routeSlug } = await params;
+    const profileId = new URL(request.url).searchParams.get('profile');
+    const accountContext = await resolveProfileAccount(profileId, getAuthTokenFromRequest(request));
+    if (!accountContext.success) return NextResponse.json({ success: false, message: accountContext.description }, { status: accountContext.status });
     const separatorIndex = routeSlug.lastIndexOf('--');
     if (separatorIndex < 0) return NextResponse.json({ success: false, message: 'Document not found.' }, { status: 404 });
 
@@ -33,7 +37,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!body.success) return NextResponse.json({ success: false, message: 'Enter a valid date or status.' }, { status: 400 });
 
     const document = await prisma.document.findUnique({ where: { id } });
-    if (!document || slugifyDocumentName(document.name) !== slug) {
+    if (!document || document.createdBy !== accountContext.accountId || slugifyDocumentName(document.name) !== slug) {
       return NextResponse.json({ success: false, message: 'Document not found.' }, { status: 404 });
     }
 

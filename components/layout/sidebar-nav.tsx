@@ -2,6 +2,7 @@
 
 import { Home, Bot, FileText, Users, BookOpen, FilePlus, ShieldAlert, FolderKanban, Calendar, ShoppingBag, Briefcase, Gavel, Book, User } from 'lucide-react';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 const topNavItems = [
@@ -35,7 +36,10 @@ const accountNavItems = [
 
 export function SidebarNav() {
   const pathname = usePathname();
+  const [profile, setProfile] = useState<string | null>(null);
+  useEffect(() => { setProfile(new URLSearchParams(window.location.search).get('profile')); }, [pathname]);
   const isActive = (href: string) => href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+  const withProfile = (href: string) => profile && href !== '/switch' ? `${href}?profile=${encodeURIComponent(profile)}` : href;
   const groups = [
     { links: topNavItems },
     { label: 'Marketplace', links: marketplaceNavItems },
@@ -52,7 +56,7 @@ export function SidebarNav() {
           {group.links.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
-              href={href}
+              href={withProfile(href)}
               aria-current={isActive(href) ? 'page' : undefined}
               className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted ${isActive(href) ? 'bg-primary/15 font-semibold text-primary' : ''}`}
             >

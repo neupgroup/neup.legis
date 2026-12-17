@@ -15,9 +15,25 @@ function getAppBasePath() { return (process.env.NEXT_PUBLIC_APP_BASEPATH ?? '/le
 // Replaces document tokens with representative sample values.
 function fillWithSampleData(body: string) {
     let counter = 0;
+    const today = new Date();
+    const formatDate = (date: Date) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
     return body.replace(/\{\{\{\s*([a-zA-Z][a-zA-Z0-9_.-]*)\s*\}\}\}/g, (_token, name: string) => {
         const label = name.split('.').pop()?.replace(/[_-]+/g, ' ') ?? 'Sample value';
-        if (name.startsWith('universal.')) return ({ data: 'December 16, 2026', time: '10:30 AM', dateday: 'Wednesday' } as Record<string, string>)[label] ?? 'Sample';
+        if (name.startsWith('universal.')) {
+            if (name === 'universal.date') return formatDate(today);
+            if (name === 'universal.date.day') return new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(today);
+            if (name === 'universal.date.month') return new Intl.DateTimeFormat(undefined, { month: 'long' }).format(today);
+            if (name === 'universal.date.year') return new Intl.DateTimeFormat('en', { year: 'numeric' }).format(today);
+            const offset = name.match(/^universal\.date\.(?:plus|minus)\.?([0-9]+)(?:\.days?)?$/);
+            if (offset) {
+                const shifted = new Date(today);
+                shifted.setDate(shifted.getDate() + Number(offset[1]) * (name.includes('.minus') ? -1 : 1));
+                return formatDate(shifted);
+            }
+            return 'Sample date';
+        }
+        if (name.startsWith('profile.')) return `${label.replace(/[._-]+/g, ' ')} Example`;
+        if (!name.startsWith('input.')) return '';
         counter += 1;
         return `${label.replace(/\b\w/g, (letter) => letter.toUpperCase())} Example ${counter}`;
     });

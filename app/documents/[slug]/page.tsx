@@ -9,6 +9,7 @@ import { Button } from '@neup/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup/components/ui/card';
 import { Skeleton } from '@neup/components/ui/skeleton';
 import { DocumentControls } from './document-controls';
+import { getAuthTokenFromCookies, resolveProfileAccount } from '@/lib/profile-accounts';
 
 type GenerationData = {
   htmlContent?: string | null;
@@ -35,25 +36,27 @@ function parseDocumentRouteSlug(routeSlug: string) {
 }
 
 // Resolves a document only when its URL slug matches the UUID-selected database row.
-async function getDocument(routeSlug: string): Promise<PrismaDocument> {
+async function getDocument(routeSlug: string, accountId: string): Promise<PrismaDocument> {
   const route = parseDocumentRouteSlug(routeSlug);
   if (!route) notFound();
 
   const document = await prisma.document.findUnique({ where: { id: route.id } });
-  if (!document || slugifyDocumentName(document.name) !== route.slug) notFound();
+  if (!document || slugifyDocumentName(document.name) !== route.slug || document.createdBy !== accountId) notFound();
   return document;
 }
 
 // Loads and renders document details after the route shell has displayed its skeleton.
-async function DocumentDetails({ routeSlug }: { routeSlug: string }) {
-  const document = await getDocument(routeSlug);
+async function DocumentDetails({ routeSlug, profileId }: { routeSlug: string; profileId?: string }) {
+  const profile = await resolveProfileAccount(profileId, await getAuthTokenFromCookies());
+  if (!profile.success) notFound();
+  const document = await getDocument(routeSlug, profile.accountId);
   const generationData = (document.details as DocumentDetails)?.generationData;
   const isGenerated = document.creationMethod === 'generated';
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
       <Button variant="outline" size="sm" asChild>
-        <Link href="/documents"><ArrowLeft className="mr-2 h-4 w-4" />Back to documents</Link>
+        <Link href={`/documents?profile=${encodeURIComponent(profile.accountId)}`}><ArrowLeft className="mr-2 h-4 w-4" />Back to documents</Link>
       </Button>
 
       <Card>
@@ -78,6 +81,7 @@ async function DocumentDetails({ routeSlug }: { routeSlug: string }) {
           <div className="mb-6 space-y-4">
             <DocumentControls
               routeSlug={routeSlug}
+              profileId={profile.accountId}
               initialDate={document.date ? new Date(document.date).toISOString().slice(0, 10) : ''}
               initialStatus={document.status}
             />
@@ -85,12 +89,12 @@ async function DocumentDetails({ routeSlug }: { routeSlug: string }) {
               {isGenerated ? (
                 <>
                   <Button asChild>
-                    <Link href={`/bridge/api.v1/preview/${encodeURIComponent(routeSlug)}`} target="_blank">
+                    <Link href={`/bridge/api.v1/preview/${encodeURIComponent(routeSlug)}?profile=${encodeURIComponent(profile.accountId)}`} target="_blank">
                       <Printer className="mr-2 h-4 w-4" />Print document
                     </Link>
                   </Button>
                   <Button asChild variant="outline">
-                    <Link href={`/bridge/api.v1/preview/${encodeURIComponent(routeSlug)}?watermark=true`} target="_blank">
+                    <Link href={`/bridge/api.v1/preview/${encodeURIComponent(routeSlug)}?profile=${encodeURIComponent(profile.accountId)}&watermark=true`} target="_blank">
                       <ShieldAlert className="mr-2 h-4 w-4" />Print document with watermark
                     </Link>
                   </Button>
@@ -134,7 +138,8 @@ function DocumentDetailsSkeleton() {
 }
 
 // Renders a document detail route identified by its name slug and UUID.
-export default async function DocumentPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  return <Suspense fallback={<DocumentDetailsSkeleton />}><DocumentDetails routeSlug={slug} /></Suspense>;
+export default async function DocumentPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ profile?: string | string[] }> }) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const profileId = Array.isArray(query.profile) ? query.profile[0] : query.profile;
+  return <Suspense fallback={<DocumentDetailsSkeleton />}><DocumentDetails routeSlug={slug} profileId={profileId} /></Suspense>;
 }

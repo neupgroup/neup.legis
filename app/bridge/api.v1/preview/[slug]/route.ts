@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@neup/core/database/prisma';
 import { renderHtmlToPdf } from '@/lib/html-to-pdf';
-import { validateAndUpsertAccount } from '@/lib/authenticated-account';
+import { getAuthTokenFromRequest, resolveProfileAccount } from '@/lib/profile-accounts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -9,22 +9,13 @@ export const dynamic = 'force-dynamic';
 // Resolves the generated document identifier from its title--id route slug.
 function getDocumentId(slug: string) {
   const separatorIndex = slug.lastIndexOf('--');
-  return separatorIndex < 0 ? slug : slug.slice(separatorIndex + 2);
+  const id = separatorIndex < 0 ? '' : slug.slice(separatorIndex + 2);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
 }
 
-// Use x-auth exclusively when present; use account cookies only when the header is absent.
-function getAuthToken(request: Request) {
-  if (request.headers.has('x-auth')) return request.headers.get('x-auth');
-
-  const cookieHeader = request.headers.get('cookie') || '';
-  const cookie = cookieHeader.split(';').map((part) => part.trim()).find((part) => part.startsWith('auth='))
-    || cookieHeader.split(';').map((part) => part.trim()).find((part) => part.startsWith('auth_account='));
-  if (!cookie) return null;
-  try {
-    return decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1));
-  } catch {
-    return null;
-  }
+// Convert a document title into the lowercase route slug used alongside its UUID.
+function slugifyDocumentName(name: string) {
+  return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'document';
 }
 
 // Convert missing Ubuntu Chromium libraries into an actionable production error.
@@ -43,17 +34,20 @@ function getPdfRenderFailure(error: unknown) {
 // Returns the generated PDF itself so the browser opens its native PDF viewer.
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   try {
-    const authentication = await validateAndUpsertAccount(getAuthToken(request));
-    if (!authentication.authenticated) {
-      return NextResponse.json({ success: false, error: { code: authentication.error, description: authentication.description } }, { status: authentication.status });
+    const profileId = new URL(request.url).searchParams.get('profile');
+    const accountContext = await resolveProfileAccount(profileId, getAuthTokenFromRequest(request));
+    if (!accountContext.success) {
+      return NextResponse.json({ success: false, error: { code: accountContext.code, description: accountContext.description } }, { status: accountContext.status });
     }
     const { slug } = await params;
     const documentId = getDocumentId(slug);
+    if (!documentId) return NextResponse.json({ success: false, error: { code: 'document_not_found', description: 'Generated document not found.' } }, { status: 404 });
     const document = await prisma.document.findUnique({ where: { id: documentId } });
     const generatedDocument = document?.creationMethod === 'generated'
       ? (document.details as { generationData?: { htmlContent?: string | null; pageSetup?: unknown } } | null)?.generationData
       : null;
-    if (!document || !generatedDocument?.htmlContent) {
+    const requestedNameSlug = slug.slice(0, slug.lastIndexOf('--'));
+    if (!document || document.createdBy !== accountContext.accountId || slugifyDocumentName(document.name) !== requestedNameSlug || !generatedDocument?.htmlContent) {
       return NextResponse.json({ success: false, message: 'Generated document not found.' }, { status: 404 });
     }
     const watermark = new URL(request.url).searchParams.get('watermark') === 'true';

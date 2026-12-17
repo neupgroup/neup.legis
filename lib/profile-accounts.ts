@@ -46,10 +46,15 @@ export async function resolveProfileAccount(profileId: string | null | undefined
   try {
     const accessible = await account.accessible.list({ authAccountToken: authToken });
     const accounts = accessible.body?.accounts;
-    const hasAccess = accessible.ok && Array.isArray(accounts) && accounts.some((item) => item.id === profileId && (!item.status || item.status === 'active'));
-    if (!hasAccess) {
+    const accessibleAccount = accessible.ok && Array.isArray(accounts) ? accounts.find((item) => item.id === profileId && (!item.status || item.status === 'active')) : undefined;
+    if (!accessibleAccount) {
       return { success: false, status: 403, code: 'profile_access_denied', description: 'You do not have access to this profile.' };
     }
+    await prisma.account.upsert({
+      where: { id: profileId },
+      create: { id: profileId, displayName: accessibleAccount.displayName, displayImage: accessibleAccount.displayImage, type: accessibleAccount.accountType, neupid: accessibleAccount.neupId },
+      update: { displayName: accessibleAccount.displayName, displayImage: accessibleAccount.displayImage, type: accessibleAccount.accountType, neupid: accessibleAccount.neupId },
+    });
     return { success: true, accountId: profileId, currentAccountId: authentication.accountId };
   } catch {
     return { success: false, status: 502, code: 'profile_lookup_failed', description: 'Could not verify access to this profile.' };

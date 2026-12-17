@@ -275,9 +275,10 @@ export function DocumentRichEditor({ value, onChange, pageSetup, onPageSetupChan
 
     // Inserts a selected template field at the document cursor.
     function insertFieldToken() {
-        const label = window.prompt('Field name (letters, numbers, underscores, or hyphens)', 'value');
+        const label = window.prompt('Custom field name (for example, applicant.full_name)', 'applicant.full_name');
         if (!label) return;
-        const name = label.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^[_-]+|[_-]+$/g, '');
+        const fieldName = label.trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, '_').replace(/^[_.-]+|[_.-]+$/g, '');
+        const name = `input.${fieldName}`;
         if (!name) return;
         focusSavedSelection();
         applyEditorCommand('insertText', `{{{${name}}}}`);

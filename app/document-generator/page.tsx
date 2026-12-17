@@ -7,16 +7,20 @@ import { Button } from '@neup/components/ui/button';
 import { useToast } from '@neup/core/hooks/useToast';
 import { FileText } from 'lucide-react';
 import { Skeleton } from '@neup/components/ui/skeleton';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
 interface Template {
   id: string;
+  routeSlug: string;
   title: string;
   description: string;
 }
 
 export default function DocumentGeneratorPage() {
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const profileId = searchParams.get('profile');
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(true);
 
@@ -24,11 +28,13 @@ export default function DocumentGeneratorPage() {
     const fetchTemplates = async () => {
       setLoadingTemplates(true);
       try {
-        const res = await fetch('/api/templates');
+        const basePath = process.env.NEXT_PUBLIC_APP_BASEPATH ?? '/legis';
+        const res = await fetch(`${basePath}/bridge/api.v1/templates`);
         const json = await res.json();
         if (json.success) {
-          const templatesData = json.data.map((t: any) => ({
+          const templatesData = json.result.map((t: any) => ({
             id: t.id,
+            routeSlug: t.routeSlug,
             title: t.title || 'Untitled',
             description: t.description || 'No description available.',
           }));
@@ -77,7 +83,7 @@ export default function DocumentGeneratorPage() {
             ))
           ) : (
             templates.map((template) => (
-              <Link key={template.id} href={`/document-generator/${template.id}`} className="block hover:shadow-lg transition-shadow rounded-lg">
+              <Link key={template.id} href={`/document-generator/${template.routeSlug}${profileId ? `?profile=${encodeURIComponent(profileId)}` : ''}`} className="block hover:shadow-lg transition-shadow rounded-lg">
                 <Card 
                   className="cursor-pointer flex flex-col h-full"
                 >

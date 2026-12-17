@@ -167,7 +167,8 @@ exports.Prisma.AccountScalarFieldEnum = {
   displayImage: 'displayImage',
   type: 'type',
   neupid: 'neupid',
-  details: 'details'
+  details: 'details',
+  profile: 'profile'
 };
 
 exports.Prisma.SortOrder = {

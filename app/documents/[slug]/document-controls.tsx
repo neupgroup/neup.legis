@@ -11,8 +11,9 @@ import { getAppBasePath } from '@/lib/app-base-path';
 type DocumentStatus = 'active' | 'pending' | 'trashed' | 'deleted';
 
 // Saves the editable document date and lifecycle status.
-export function DocumentControls({ routeSlug, initialDate, initialStatus }: {
+export function DocumentControls({ routeSlug, profileId, initialDate, initialStatus }: {
   routeSlug: string;
+  profileId: string;
   initialDate: string;
   initialStatus: DocumentStatus;
 }) {
@@ -28,7 +29,7 @@ export function DocumentControls({ routeSlug, initialDate, initialStatus }: {
     setMessage('');
 
     try {
-      const response = await fetch(`${getAppBasePath()}/api/documents/${encodeURIComponent(routeSlug)}`, {
+      const response = await fetch(`${getAppBasePath()}/bridge/api.v1/documents/${encodeURIComponent(routeSlug)}?profile=${encodeURIComponent(profileId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ date: date || null, status }),
@@ -64,7 +65,7 @@ export function DocumentControls({ routeSlug, initialDate, initialStatus }: {
           <option value="deleted">Deleted</option>
         </select>
       </div>
-      <Button type="submit" disabled={saving}>
+      <Button htmlType="submit" disabled={saving}>
         {saving ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
         {saving ? 'Saving…' : 'Save changes'}
       </Button>

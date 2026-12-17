@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@neup/core/database/prisma';
 import { z } from 'zod';
+import { getAuthTokenFromRequest, resolveProfileAccount } from '@/lib/profile-accounts';
 
 const createDocumentSchema = z.object({
     name: z.string().trim().min(1, 'Name is required').max(256),
@@ -10,12 +11,15 @@ const createDocumentSchema = z.object({
     createdBy: z.string().trim().min(1).default('system'),
     details: z.unknown().optional(),
     meta: z.unknown().optional(),
+    profile: z.string().optional().nullable(),
 });
 
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
         const validatedData = createDocumentSchema.parse(body);
+        const accountContext = await resolveProfileAccount(validatedData.profile, getAuthTokenFromRequest(request));
+        if (!accountContext.success) return NextResponse.json({ success: false, message: accountContext.description }, { status: accountContext.status });
 
         const document = await prisma.document.create({
             data: {
@@ -24,7 +28,7 @@ export async function POST(request: NextRequest) {
                 time: validatedData.time ? new Date(`1970-01-01T${validatedData.time.length === 5 ? `${validatedData.time}:00` : validatedData.time}Z`) : null,
                 url: validatedData.url,
                 creationMethod: 'uploaded',
-                createdBy: validatedData.createdBy,
+                createdBy: accountContext.accountId,
                 details: (validatedData.details ?? validatedData.meta ?? null) as any,
                 status: 'active',
             },
@@ -53,9 +57,13 @@ export async function POST(request: NextRequest) {
     }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
     try {
+        const profileId = new URL(request.url).searchParams.get('profile');
+        const accountContext = await resolveProfileAccount(profileId, getAuthTokenFromRequest(request));
+        if (!accountContext.success) return NextResponse.json({ success: false, message: accountContext.description }, { status: accountContext.status });
         const documents = await prisma.document.findMany({
+            where: { createdBy: accountContext.accountId },
             orderBy: { createdOn: 'desc' },
         });
 

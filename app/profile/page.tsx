@@ -32,7 +32,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     let active = true;
-    void fetch(`${getAppBasePath()}/bridge/api.v1/profile`, { cache: 'no-store' }).then(async (response) => {
+    void fetch(`${getAppBasePath()}/bridge/api.v1/profile${window.location.search}`, { cache: 'no-store' }).then(async (response) => {
       const payload = await response.json();
       if (!response.ok || !payload.success) throw new Error(payload.error?.description || 'Could not load your profile.');
       if (active && payload.result.profile) setProfile(normalizeProfile(payload.result.profile));
@@ -47,7 +47,7 @@ export default function ProfilePage() {
     setMessage('');
     try {
       const normalized = { ...profile, nationality: profile.nationality.map((code) => code.trim().toUpperCase()).filter(Boolean) };
-      const response = await fetch(`${getAppBasePath()}/bridge/api.v1/profile`, {
+      const response = await fetch(`${getAppBasePath()}/bridge/api.v1/profile${window.location.search}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: normalized }),
       });
       const payload = await response.json();
@@ -84,7 +84,7 @@ export default function ProfilePage() {
           <div className="space-y-2"><Label>Marital status</Label><Select value={profile.maritalStatus || 'unspecified'} onValueChange={(value) => setProfile((current) => ({ ...current, maritalStatus: value === 'unspecified' ? '' : value }))}><SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger><SelectContent><SelectItem value="unspecified">Not specified</SelectItem><SelectItem value="unmarried">Unmarried</SelectItem><SelectItem value="married">Married</SelectItem><SelectItem value="divorced">Divorced</SelectItem><SelectItem value="widowed">Widowed</SelectItem></SelectContent></Select></div>
         </CardContent>
       </Card>
-      <div className="flex flex-wrap items-center justify-end gap-4">{message && <p role="status" className="mr-auto text-sm text-muted-foreground">{message}</p>}<Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</Button></div>
+      <div className="flex flex-wrap items-center justify-end gap-4">{message && <p role="status" className="mr-auto text-sm text-muted-foreground">{message}</p>}<Button htmlType="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</Button></div>
     </form>
   </main>;
 }

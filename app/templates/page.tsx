@@ -16,7 +16,10 @@ async function getTemplates() {
 }
 
 // Renders the template library with cards that open document generation.
-export default async function TemplatesPage() {
+export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ profile?: string | string[] }> }) {
+    const query = await searchParams;
+    const activeProfile = Array.isArray(query.profile) ? query.profile[0] : query.profile;
+    const profileQuery = activeProfile ? `?profile=${encodeURIComponent(activeProfile)}` : '';
     const templates = await getTemplates();
     return (
         <div className="p-4 md:p-6 space-y-6">
@@ -38,7 +41,7 @@ export default async function TemplatesPage() {
             <CardGroup>
                 <CardGroupItem className="group p-0">
                     <Link
-                        href="/templates/create"
+                        href={`/templates/create${profileQuery}`}
                         className="flex min-h-24 w-full items-center gap-4 rounded-[inherit] p-4 outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <div className="shrink-0 rounded-lg bg-primary/10 p-2 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
@@ -53,7 +56,7 @@ export default async function TemplatesPage() {
                 {templates.map((template) => (
                     <CardGroupItem key={template.id} className="group p-0">
                         <Link
-                            href={`/templates/${template.slug}--${template.id}`}
+                            href={`/templates/${template.slug}--${template.id}${profileQuery}`}
                             className="flex min-h-24 w-full flex-col gap-4 rounded-[inherit] p-4 outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring md:flex-row md:items-center md:justify-between"
                         >
                             <div className="flex min-w-0 items-start gap-4">

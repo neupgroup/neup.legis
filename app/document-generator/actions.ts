@@ -5,9 +5,10 @@ import { generateLegalDocument, GenerateLegalDocumentInput } from '@/ai/flows/ge
 import { logError } from '@neup/logica/logger/files';
 import { prisma } from '@neup/core/database/prisma';
 import { getAppBasePath } from '@/lib/app-base-path';
+import { getAuthTokenFromCookies, resolveProfileAccount } from '@/lib/profile-accounts';
 
 export type GenerateDocumentState = {
-  result?: { documentId: string };
+  result?: { documentId: string; documentSlug: string };
   error?: string;
   fields?: Record<string, string>;
   message?: string;
@@ -15,10 +16,15 @@ export type GenerateDocumentState = {
 
 
 export async function handleGenerateDocument(
-  templateId: string,
+  templateRouteSlug: string,
+  profileId: string | null,
   prevState: GenerateDocumentState,
   formData: FormData
 ): Promise<GenerateDocumentState> {
+  const accountContext = await resolveProfileAccount(profileId, await getAuthTokenFromCookies());
+  if (!accountContext.success) return { error: 'Profile access failed.', message: accountContext.description };
+  const separatorIndex = templateRouteSlug.lastIndexOf('--');
+  const templateId = separatorIndex < 0 ? templateRouteSlug : templateRouteSlug.slice(separatorIndex + 2);
   
   const formEntries = Object.fromEntries(formData.entries());
   
@@ -39,10 +45,9 @@ export async function handleGenerateDocument(
   
   let templateData: { title: string, format: string, aiRequired: boolean };
   try {
-      const template = await prisma.template.findUnique({
-          where: { id: templateId },
-          select: { title: true, body: true },
-      });
+      const template = separatorIndex < 0
+        ? await prisma.template.findUnique({ where: { id: templateId }, select: { title: true, body: true } })
+        : await prisma.template.findFirst({ where: { id: templateId, slug: templateRouteSlug.slice(0, separatorIndex) }, select: { title: true, body: true } });
       if (template) {
           templateData = { title: template.title, format: template.body, aiRequired: false };
       } else {
@@ -104,7 +109,7 @@ export async function handleGenerateDocument(
         name: title.toString().slice(0, 256),
         url: `${getAppBasePath()}/bridge/api.v1/preview/${documentSlug}`.slice(0, 256),
         creationMethod: 'generated',
-        createdBy: 'system',
+      createdBy: accountContext.accountId,
         status: 'pending',
         details: {
           generationData: {
@@ -117,7 +122,7 @@ export async function handleGenerateDocument(
     });
     
     return {
-        result: { documentId: newDoc.id },
+        result: { documentId: newDoc.id, documentSlug },
         message: "Document generated successfully!"
     }
 

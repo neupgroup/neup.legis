@@ -6,6 +6,7 @@ import { Button } from '@neup/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@neup/components/ui/alert';
 import { CardGroup, CardGroupItem } from '@/components/ui/card-group';
 import { logger } from '@neup/logica/logger';
+import { getAuthTokenFromCookies, resolveProfileAccount } from '@/lib/profile-accounts';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,9 +33,10 @@ async function logDocumentPageError(error: unknown) {
   }
 }
 
-async function getDocuments() {
+async function getDocuments(accountId: string) {
   try {
     const documents = await prisma.document.findMany({
+      where: { createdBy: accountId },
       orderBy: { createdOn: 'desc' },
     });
     
@@ -45,8 +47,13 @@ async function getDocuments() {
   }
 }
 
-export default async function DocumentsPage() {
-  const { documents, hasError } = await getDocuments();
+export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ profile?: string | string[] }> }) {
+  const query = await searchParams;
+  const profileQuery = Array.isArray(query.profile) ? query.profile[0] : query.profile;
+  const accountContext = await resolveProfileAccount(profileQuery, await getAuthTokenFromCookies());
+  const { documents, hasError } = accountContext.success
+    ? await getDocuments(accountContext.accountId)
+    : { documents: [], hasError: true };
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -58,7 +65,7 @@ export default async function DocumentsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href="/documents/uploads">
+          <Link href={`/documents/uploads?profile=${encodeURIComponent(accountContext.success ? accountContext.accountId : '')}`}>
             <Button>
               <Plus className="w-4 h-4 mr-2" />
               Upload Document
@@ -88,7 +95,7 @@ export default async function DocumentsPage() {
         documents.map((doc) => (
           <CardGroupItem key={doc.id} className="p-0">
             <Link
-              href={`/documents/${encodeURIComponent(getDocumentSlug(doc.name, doc.id))}`}
+            href={`/documents/${encodeURIComponent(getDocumentSlug(doc.name, doc.id))}?profile=${encodeURIComponent(accountContext.success ? accountContext.accountId : '')}`}
               className="group flex w-full flex-col gap-5 rounded-[inherit] p-4 outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:flex-row sm:items-center sm:justify-between"
               aria-label={`View document: ${doc.name}`}
             >

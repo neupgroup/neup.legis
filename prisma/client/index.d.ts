@@ -5423,6 +5423,7 @@ export namespace Prisma {
     type: number
     neupid: number
     details: number
+    profile: number
     _all: number
   }
 
@@ -5450,6 +5451,7 @@ export namespace Prisma {
     type?: true
     neupid?: true
     details?: true
+    profile?: true
     _all?: true
   }
 
@@ -5532,6 +5534,7 @@ export namespace Prisma {
     type: string
     neupid: string | null
     details: JsonValue | null
+    profile: JsonValue | null
     _count: AccountCountAggregateOutputType | null
     _min: AccountMinAggregateOutputType | null
     _max: AccountMaxAggregateOutputType | null
@@ -5558,6 +5561,7 @@ export namespace Prisma {
     type?: boolean
     neupid?: boolean
     details?: boolean
+    profile?: boolean
   }, ExtArgs["result"]["account"]>
 
   export type AccountSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -5567,6 +5571,7 @@ export namespace Prisma {
     type?: boolean
     neupid?: boolean
     details?: boolean
+    profile?: boolean
   }, ExtArgs["result"]["account"]>
 
   export type AccountSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -5576,6 +5581,7 @@ export namespace Prisma {
     type?: boolean
     neupid?: boolean
     details?: boolean
+    profile?: boolean
   }, ExtArgs["result"]["account"]>
 
   export type AccountSelectScalar = {
@@ -5585,9 +5591,10 @@ export namespace Prisma {
     type?: boolean
     neupid?: boolean
     details?: boolean
+    profile?: boolean
   }
 
-  export type AccountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "displayName" | "displayImage" | "type" | "neupid" | "details", ExtArgs["result"]["account"]>
+  export type AccountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "displayName" | "displayImage" | "type" | "neupid" | "details" | "profile", ExtArgs["result"]["account"]>
 
   export type $AccountPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Account"
@@ -5599,6 +5606,7 @@ export namespace Prisma {
       type: string
       neupid: string | null
       details: Prisma.JsonValue | null
+      profile: Prisma.JsonValue | null
     }, ExtArgs["result"]["account"]>
     composites: {}
   }
@@ -6028,6 +6036,7 @@ export namespace Prisma {
     readonly type: FieldRef<"Account", 'String'>
     readonly neupid: FieldRef<"Account", 'String'>
     readonly details: FieldRef<"Account", 'Json'>
+    readonly profile: FieldRef<"Account", 'Json'>
   }
     
 
@@ -6472,7 +6481,8 @@ export namespace Prisma {
     displayImage: 'displayImage',
     type: 'type',
     neupid: 'neupid',
-    details: 'details'
+    details: 'details',
+    profile: 'profile'
   };
 
   export type AccountScalarFieldEnum = (typeof AccountScalarFieldEnum)[keyof typeof AccountScalarFieldEnum]
@@ -6881,6 +6891,7 @@ export namespace Prisma {
     type?: StringFilter<"Account"> | string
     neupid?: StringNullableFilter<"Account"> | string | null
     details?: JsonNullableFilter<"Account">
+    profile?: JsonNullableFilter<"Account">
   }
 
   export type AccountOrderByWithRelationInput = {
@@ -6890,6 +6901,7 @@ export namespace Prisma {
     type?: SortOrder
     neupid?: SortOrderInput | SortOrder
     details?: SortOrderInput | SortOrder
+    profile?: SortOrderInput | SortOrder
   }
 
   export type AccountWhereUniqueInput = Prisma.AtLeast<{
@@ -6902,6 +6914,7 @@ export namespace Prisma {
     displayImage?: StringNullableFilter<"Account"> | string | null
     type?: StringFilter<"Account"> | string
     details?: JsonNullableFilter<"Account">
+    profile?: JsonNullableFilter<"Account">
   }, "id" | "neupid">
 
   export type AccountOrderByWithAggregationInput = {
@@ -6911,6 +6924,7 @@ export namespace Prisma {
     type?: SortOrder
     neupid?: SortOrderInput | SortOrder
     details?: SortOrderInput | SortOrder
+    profile?: SortOrderInput | SortOrder
     _count?: AccountCountOrderByAggregateInput
     _max?: AccountMaxOrderByAggregateInput
     _min?: AccountMinOrderByAggregateInput
@@ -6926,6 +6940,7 @@ export namespace Prisma {
     type?: StringWithAggregatesFilter<"Account"> | string
     neupid?: StringNullableWithAggregatesFilter<"Account"> | string | null
     details?: JsonNullableWithAggregatesFilter<"Account">
+    profile?: JsonNullableWithAggregatesFilter<"Account">
   }
 
   export type DriveItemCreateInput = {
@@ -7222,6 +7237,7 @@ export namespace Prisma {
     type: string
     neupid?: string | null
     details?: NullableJsonNullValueInput | InputJsonValue
+    profile?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type AccountUncheckedCreateInput = {
@@ -7231,6 +7247,7 @@ export namespace Prisma {
     type: string
     neupid?: string | null
     details?: NullableJsonNullValueInput | InputJsonValue
+    profile?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type AccountUpdateInput = {
@@ -7240,6 +7257,7 @@ export namespace Prisma {
     type?: StringFieldUpdateOperationsInput | string
     neupid?: NullableStringFieldUpdateOperationsInput | string | null
     details?: NullableJsonNullValueInput | InputJsonValue
+    profile?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type AccountUncheckedUpdateInput = {
@@ -7249,6 +7267,7 @@ export namespace Prisma {
     type?: StringFieldUpdateOperationsInput | string
     neupid?: NullableStringFieldUpdateOperationsInput | string | null
     details?: NullableJsonNullValueInput | InputJsonValue
+    profile?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type AccountCreateManyInput = {
@@ -7258,6 +7277,7 @@ export namespace Prisma {
     type: string
     neupid?: string | null
     details?: NullableJsonNullValueInput | InputJsonValue
+    profile?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type AccountUpdateManyMutationInput = {
@@ -7267,6 +7287,7 @@ export namespace Prisma {
     type?: StringFieldUpdateOperationsInput | string
     neupid?: NullableStringFieldUpdateOperationsInput | string | null
     details?: NullableJsonNullValueInput | InputJsonValue
+    profile?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type AccountUncheckedUpdateManyInput = {
@@ -7276,6 +7297,7 @@ export namespace Prisma {
     type?: StringFieldUpdateOperationsInput | string
     neupid?: NullableStringFieldUpdateOperationsInput | string | null
     details?: NullableJsonNullValueInput | InputJsonValue
+    profile?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type StringFilter<$PrismaModel = never> = {
@@ -7680,6 +7702,7 @@ export namespace Prisma {
     type?: SortOrder
     neupid?: SortOrder
     details?: SortOrder
+    profile?: SortOrder
   }
 
   export type AccountMaxOrderByAggregateInput = {

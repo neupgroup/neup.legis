@@ -17,12 +17,12 @@ function getAppBasePath() {
     return process.env.NEXT_PUBLIC_APP_BASEPATH ?? '/legis';
 }
 
-// Derives unique fillable fields from triple-brace tokens in the document text.
+// Derives user-editable fields from input namespace tokens only.
 function extractTemplateFields(body: string): TemplateField[] {
-    const names = Array.from(body.matchAll(/\{\{\{([a-zA-Z][a-zA-Z0-9_-]*)\}\}\}/g), (match) => match[1]);
+    const names = Array.from(body.matchAll(/\{\{\{\s*(input\.[a-zA-Z][a-zA-Z0-9_.-]*)\s*\}\}\}/g), (match) => match[1]);
     return Array.from(new Set(names)).map((name) => ({
         name,
-        label: name.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+        label: name.slice('input.'.length).replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
         type: 'text',
     }));
 }

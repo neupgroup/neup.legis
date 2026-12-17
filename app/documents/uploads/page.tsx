@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { Upload, File, CheckCircle2, XCircle, Loader2, Copy, ExternalLink, Calendar, Type } from 'lucide-react';
 import { format } from 'date-fns';
+import { getAppBasePath } from '@/lib/app-base-path';
 
 interface UploadedFile {
     name: string;
@@ -59,7 +60,8 @@ export default function UploadsPage() {
             );
 
             // Step 2: Save to Database
-            const dbResponse = await fetch('/api/documents', {
+            const profile = new URLSearchParams(window.location.search).get('profile');
+            const dbResponse = await fetch(`${getAppBasePath()}/bridge/api.v1/documents`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -68,6 +70,7 @@ export default function UploadsPage() {
                     name: documentTitle || file.name,
                     date: documentDate,
                     url: cdnData.url,
+                    profile,
                     details: {
                         originalName: file.name,
                         fileSize: file.size,
