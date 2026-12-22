@@ -26,7 +26,7 @@ export type LegisTemplate = {
   fields?: Record<string, unknown>;
 };
 
-export type TemplateQuestion = { name: string; label: string; type: string; placeholder?: string; required: boolean };
+export type TemplateQuestion = { name: string; label: string; type: string; language?: 'en' | 'ne' | 'ne-rom'; placeholder?: string; required: boolean; options?: string[] };
 export type TemplateDocumentForm = { slug: string; title: string; description?: string | null; pageSetup: Record<string, unknown>; questions: TemplateQuestion[] };
 
 type ApiEnvelope<T> = { success?: boolean; data?: T; result?: T; message?: string; error?: { code?: string; description?: string } };

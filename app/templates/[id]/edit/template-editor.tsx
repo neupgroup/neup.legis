@@ -7,7 +7,7 @@ import { Button } from '@neup/components/ui/button';
 import { Skeleton } from '@neup/components/ui/skeleton';
 import { DocumentRichEditor } from './document-rich-editor';
 
-type TemplateField = { name: string; label: string; type: 'text' | 'date' | 'multiline' };
+type TemplateField = { name: string; label: string; type: 'text' | 'date' | 'multiline' | 'select'; placeholder?: string; required: boolean; options?: string[] };
 type PageSetup = { size: string; orientation: 'portrait' | 'landscape'; margins?: { top: number; right: number; bottom: number; left: number }; header?: string; footer?: string };
 type TemplateRecord = { title: string; description: string; body: string; fields: unknown; pageSetup: PageSetup };
 type SaveState = 'saved' | 'saving' | 'error';
@@ -18,12 +18,16 @@ function getAppBasePath() {
 }
 
 // Derives user-editable fields from input namespace tokens only.
-function extractTemplateFields(body: string): TemplateField[] {
+function extractTemplateFields(body: string, savedFields: unknown): TemplateField[] {
+    const existingFields = Array.isArray(savedFields) ? savedFields.filter((field): field is TemplateField => Boolean(field && typeof field === 'object' && 'name' in field && typeof field.name === 'string')) : [];
+    const fieldsByName = new Map(existingFields.map((field) => [field.name, field]));
     const names = Array.from(body.matchAll(/\{\{\{\s*(input\.[a-zA-Z][a-zA-Z0-9_.-]*)\s*\}\}\}/g), (match) => match[1]);
     return Array.from(new Set(names)).map((name) => ({
+        ...fieldsByName.get(name),
         name,
-        label: name.slice('input.'.length).replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
-        type: 'text',
+        label: fieldsByName.get(name)?.label || name.slice('input.'.length).replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+        type: fieldsByName.get(name)?.type || 'text',
+        required: fieldsByName.get(name)?.required !== false,
     }));
 }
 
@@ -39,10 +43,9 @@ export default function TemplateEditor({ slug }: { slug: string }) {
     const [loaded, setLoaded] = React.useState(false);
     const latestValues = React.useRef({ title: '', body: '', pageSetup: { size: 'A4', orientation: 'portrait' as 'portrait' | 'landscape' } });
     const savedValues = React.useRef({ title: '', body: '', pageSetup: { size: 'A4', orientation: 'portrait' as 'portrait' | 'landscape' } });
-    const saveInProgress = React.useRef(false);
-    const pendingSave = React.useRef(false);
+    const latestFields = React.useRef<unknown>([]);
 
-    const fields = React.useMemo(() => extractTemplateFields(body), [body]);
+    const fields = React.useMemo(() => extractTemplateFields(body, template?.fields), [body, template?.fields]);
 
     React.useEffect(() => {
         let cancelled = false;
@@ -56,6 +59,7 @@ export default function TemplateEditor({ slug }: { slug: string }) {
                 const loadedTitle = record.title ?? '';
                 const loadedBody = record.body ?? '';
                 setTemplate(record);
+                latestFields.current = record.fields;
                 setTitle(loadedTitle);
                 setBody(loadedBody);
                 const loadedPageSetup = record.pageSetup ?? { size: 'A4', orientation: 'portrait' as const };
@@ -74,33 +78,26 @@ export default function TemplateEditor({ slug }: { slug: string }) {
     // Saves the newest editor values and repeats if edits arrived during a request.
     const saveLatestTemplate = React.useCallback(async () => {
         if (!loaded) return;
-        if (saveInProgress.current) {
-            pendingSave.current = true;
-            return;
-        }
         const snapshot = latestValues.current;
         if (JSON.stringify(snapshot) === JSON.stringify(savedValues.current)) return;
-        saveInProgress.current = true;
         setSaveState('saving');
         setSaveError('');
         try {
             const response = await fetch(`${getAppBasePath()}/api/templates/${encodeURIComponent(slug)}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title: snapshot.title, body: snapshot.body, pageSetup: snapshot.pageSetup, fields: extractTemplateFields(snapshot.body) }),
+                body: JSON.stringify({ title: snapshot.title, body: snapshot.body, pageSetup: snapshot.pageSetup, fields: extractTemplateFields(snapshot.body, latestFields.current) }),
             });
             const payload = await response.json();
             if (!response.ok || !payload.success) throw new Error(payload.message ?? 'Could not save changes.');
             savedValues.current = snapshot;
-            setTemplate(payload.data as TemplateRecord);
+            latestFields.current = (payload.data as TemplateRecord).fields;
             setSaveState('saved');
         } catch (saveError) {
             setSaveError(saveError instanceof Error ? saveError.message : 'Could not save changes.');
             setSaveState('error');
         } finally {
-            saveInProgress.current = false;
-            if (pendingSave.current || JSON.stringify(latestValues.current) !== JSON.stringify(savedValues.current)) {
-                pendingSave.current = false;
+            if (JSON.stringify(latestValues.current) !== JSON.stringify(savedValues.current)) {
                 window.setTimeout(() => void saveLatestTemplate(), 0);
             }
         }

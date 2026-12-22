@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@neup/core/database/prisma';
 
 type RouteContext = { params: Promise<{ slug: string }> };
-type TemplateQuestion = { name: string; label: string; type: string; placeholder?: string; required: boolean };
+type TemplateQuestion = { name: string; label: string; type: string; language: 'en' | 'ne' | 'ne-rom'; placeholder?: string; required: boolean; options?: string[] };
 
 // Find a template by its public slug--uuid segment and verify both parts.
 async function findTemplate(routeSlug: string) {
@@ -27,8 +27,10 @@ function getTemplateQuestions(body: string, configuredFields: unknown): Template
       name,
       label: typeof config?.label === 'string' ? config.label : name.slice('input.'.length).replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
       type: typeof config?.type === 'string' ? config.type : 'text',
+      language: config?.language === 'ne' || config?.language === 'ne-rom' ? config.language : 'en',
       ...(typeof config?.placeholder === 'string' ? { placeholder: config.placeholder } : {}),
       required: config?.required !== false,
+      ...(Array.isArray(config?.options) ? { options: config.options.filter((option): option is string => typeof option === 'string') } : {}),
     };
   });
 }

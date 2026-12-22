@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Text } from '@neup/components/ui/text';
@@ -88,9 +88,13 @@ function FormField({ label, value, onChangeText, placeholder, colors, multiline 
 // Choose the appropriate native input for each server-provided template question.
 function QuestionField({ question, value, onChangeText, colors }: { question: TemplateQuestion; value: string; onChangeText: (value: string) => void; colors: ReturnType<typeof useAppTheme>['colors'] }) {
   const type = question.type.toLowerCase();
+  if (type === 'select') return <SegmentedCard style={styles.fieldCard}>
+    <Text size={13} color={colors.text} style={styles.label}>{`${question.label}${question.required ? ' *' : ''}`}</Text>
+    {question.options?.length ? <View style={styles.options}>{question.options.map((option) => <Pressable key={option} accessibilityRole="radio" accessibilityState={{ selected: value === option }} onPress={() => onChangeText(option)} style={[styles.option, { borderColor: value === option ? colors.accent : colors.border, backgroundColor: value === option ? colors.subtle : colors.background }]}><Text size={14} color={colors.text}>{option}</Text></Pressable>)}</View> : <Text size={13} color={colors.muted}>No options configured. Update this template’s form settings.</Text>}
+  </SegmentedCard>;
   return <FormField label={`${question.label}${question.required ? ' *' : ''}`} value={value} onChangeText={onChangeText} placeholder={question.placeholder} colors={colors} multiline={type === 'multiline' || type === 'textarea'} keyboardType={type === 'email' ? 'email-address' : type === 'number' ? 'numeric' : 'default'} />;
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 }, content: { padding: 20, paddingTop: 24, paddingBottom: 36, gap: 16 }, heading: { gap: 7 }, title: { fontFamily: 'outfit.semiBold.ttf' }, skeletons: { gap: 4 }, fieldCard: { gap: 10 }, label: { fontFamily: 'outfit.semiBold.ttf' }, input: { minHeight: 46, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 11, fontFamily: 'outfit.regular.ttf', fontSize: 14 }, multiline: { minHeight: 112 }, message: { gap: 8 },
+  safeArea: { flex: 1 }, content: { padding: 20, paddingTop: 24, paddingBottom: 36, gap: 16 }, heading: { gap: 7 }, title: { fontFamily: 'outfit.semiBold.ttf' }, skeletons: { gap: 4 }, fieldCard: { gap: 10 }, label: { fontFamily: 'outfit.semiBold.ttf' }, input: { minHeight: 46, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 11, fontFamily: 'outfit.regular.ttf', fontSize: 14 }, multiline: { minHeight: 112 }, options: { gap: 8 }, option: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11 }, message: { gap: 8 },
 });

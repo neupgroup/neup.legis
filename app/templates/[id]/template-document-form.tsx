@@ -8,12 +8,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@neup
 import { Input } from '@neup/components/ui/input';
 import { Label } from '@neup/components/ui/label';
 import { Textarea } from '@neup/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@neup/components/ui/select';
 import { Skeleton } from '@neup/components/ui/skeleton';
 import { useToast } from '@neup/core/hooks/useToast';
 import { ArrowLeft, FileText, LoaderCircle, WandSparkles } from 'lucide-react';
+import { romanizedNepaliSuggestion } from '@/lib/nepali-romanized';
 
-type TemplateField = { name: string; label: string; type?: string; placeholder?: string; required?: boolean };
-type TemplateRecord = { id: string; title: string; description: string | null; body: string; fields: unknown; pageSetup: { size: string; orientation: 'portrait' | 'landscape'; margins?: object; header?: string; footer?: string } };
+type TemplateField = { name: string; label: string; type?: string; language?: 'en' | 'ne' | 'ne-rom'; placeholder?: string; required?: boolean; options?: string[] };
+type TemplateRecord = { id: string; title: string; description: string | null; body: string; fields: unknown; pageSetup: { size: string; orientation: 'portrait' | 'landscape'; margins?: object; header?: string; footer?: string }; questions?: TemplateField[] };
 
 // Returns the configured app base path without a trailing slash.
 function getAppBasePath() {
@@ -56,12 +58,19 @@ export default function TemplateDocumentForm({ slug }: { slug: string }) {
         let cancelled = false;
         async function loadTemplate() {
             try {
-                const response = await fetch(`${getAppBasePath()}/bridge/api.v1/templates/${encodeURIComponent(slug)}`);
-                const payload = await response.json();
-                if (!response.ok || !payload.success) throw new Error(payload.error?.description ?? payload.message ?? 'Could not load this template.');
+                const [templateResponse, fieldsResponse] = await Promise.all([
+                    fetch(`${getAppBasePath()}/bridge/api.v1/templates/${encodeURIComponent(slug)}`, { cache: 'no-store' }),
+                    fetch(`${getAppBasePath()}/bridge/api.v1/templates/${encodeURIComponent(slug)}/fields`, { cache: 'no-store' }),
+                ]);
+                const [payload, fieldsPayload] = await Promise.all([templateResponse.json(), fieldsResponse.json()]);
+                if (!templateResponse.ok || !payload.success) throw new Error(payload.error?.description ?? payload.message ?? 'Could not load this template.');
+                if (!fieldsResponse.ok || !fieldsPayload.success) throw new Error(fieldsPayload.error?.description ?? fieldsPayload.message ?? 'Could not load the template fields.');
                 if (!cancelled) {
-                    setTemplate(payload.result as TemplateRecord);
-                    if (!cancelled) setValues({ title: payload.result.title });
+                    const loadedTemplate = payload.result as TemplateRecord;
+                    const loadedForm = fieldsPayload.result as { questions: TemplateField[] };
+                    const configuredTemplate = { ...loadedTemplate, questions: loadedForm.questions };
+                    setTemplate(configuredTemplate);
+                    setValues({ title: configuredTemplate.title });
                 }
             } catch (loadError) {
                 if (!cancelled) setError(loadError instanceof Error ? loadError.message : 'Could not load this template.');
@@ -73,7 +82,7 @@ export default function TemplateDocumentForm({ slug }: { slug: string }) {
         return () => { cancelled = true; };
     }, [slug, profileId]);
 
-    const fields = React.useMemo(() => template ? extractTemplateFields(template.body, template.fields) : [], [template]);
+    const fields = React.useMemo(() => template?.questions ?? (template ? extractTemplateFields(template.body, template.fields) : []), [template]);
 
     // Sends custom answers while the server supplies profile and universal values.
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -111,11 +120,11 @@ export default function TemplateDocumentForm({ slug }: { slug: string }) {
     }
 
     if (loading) return <TemplateDocumentFormSkeleton />;
-    if (!template) return <div className="mx-auto max-w-2xl space-y-4 p-6"><h1 className="text-2xl font-semibold">Template could not be opened</h1><p role="alert" className="text-muted-foreground">{error}</p><Button asChild variant="outline"><Link href="/templates">Back to templates</Link></Button></div>;
+    if (!template) return <div className="mx-auto max-w-2xl space-y-4 p-6"><h1 className="text-2xl font-semibold">Template could not be opened</h1><p role="alert" className="text-muted-foreground">{error}</p><Button asChild type="outlined"><Link href="/templates">Back to templates</Link></Button></div>;
 
     return (
         <main className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
-            <Button variant="outline" size="sm" asChild><Link href={`/templates${profileId ? `?profile=${encodeURIComponent(profileId)}` : ''}`}><ArrowLeft className="mr-2 h-4 w-4" />Back to templates</Link></Button>
+            <Button type="outlined" size="sm" asChild><Link href={`/templates${profileId ? `?profile=${encodeURIComponent(profileId)}` : ''}`}><ArrowLeft className="mr-2 h-4 w-4" />Back to templates</Link></Button>
             <header><h1 className="text-3xl font-bold">Generate a legal document</h1><p className="mt-2 text-muted-foreground">Create a document with {template.title}. Start generation, then provide the details needed to prepare it.</p>{template.description && <p className="mt-2 text-sm text-muted-foreground">{template.description}</p>}</header>
             {!showFields ? <Card>
                 <CardHeader><CardTitle>{template.title}</CardTitle><CardDescription>Generate a legal document from this template. We’ll ask for the fields needed to complete it next.</CardDescription></CardHeader>
@@ -125,7 +134,7 @@ export default function TemplateDocumentForm({ slug }: { slug: string }) {
                 <CardContent>
                     <form onSubmit={handleSubmit} className="space-y-5">
                         <div className="space-y-2"><Label htmlFor="document-title">Document title</Label><Input id="document-title" required value={values.title ?? ''} onChange={(event) => setValues((current) => ({ ...current, title: event.target.value }))} /></div>
-                        {fields.map((field) => <div className="space-y-2" key={field.name}><Label htmlFor={field.name}>{field.label}{field.required ? ' *' : ''}</Label>{field.type === 'multiline' || field.type === 'textarea' ? <Textarea id={field.name} name={field.name} required={field.required} placeholder={field.placeholder} value={values[field.name] ?? ''} onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))} /> : <Input id={field.name} name={field.name} type={getInputType(field)} required={field.required} placeholder={field.placeholder} value={values[field.name] ?? ''} onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))} />}</div>)}
+                        {fields.map((field) => <div className="space-y-2" key={field.name} lang={field.language === 'ne' ? 'ne' : field.language === 'ne-rom' ? 'ne-Latn' : 'en'}><Label htmlFor={field.name}>{field.label}{field.required ? ' *' : ''}</Label>{field.type === 'multiline' || field.type === 'textarea' ? <Textarea id={field.name} name={field.name} required={field.required} placeholder={field.placeholder} value={values[field.name] ?? ''} onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))} /> : field.type === 'select' ? (field.options?.length ? <Select value={values[field.name] ?? ''} onValueChange={(value) => setValues((current) => ({ ...current, [field.name]: value }))}><SelectTrigger id={field.name}><SelectValue placeholder={field.placeholder || 'Choose an option'} /></SelectTrigger><SelectContent>{field.options.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select> : <p className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">No dropdown options are configured. Add options in the template form settings.</p>) : <Input id={field.name} name={field.name} type={getInputType(field)} required={field.required} placeholder={field.placeholder} value={values[field.name] ?? ''} onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))} />}{field.language === 'ne-rom' && <RomanizedAnswerSuggestion value={values[field.name] || ''} onSelect={(suggestion) => setValues((current) => ({ ...current, [field.name]: suggestion }))} />}</div>)}
                         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                         <Button htmlType="submit" disabled={submitting} className="w-full">{submitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <WandSparkles className="mr-2 h-4 w-4" />}{submitting ? 'Generating…' : 'Generate PDF'}</Button>
                     </form>
@@ -133,6 +142,13 @@ export default function TemplateDocumentForm({ slug }: { slug: string }) {
             </Card>}
         </main>
     );
+}
+
+// Shows a Nepali-script suggestion for Romanized answers as the user types.
+function RomanizedAnswerSuggestion({ value, onSelect }: { value: string; onSelect: (suggestion: string) => void }) {
+    const suggestion = romanizedNepaliSuggestion(value);
+    if (!value.trim() || !suggestion || suggestion === value) return null;
+    return <button type="button" className="text-left text-xs text-muted-foreground hover:text-foreground" onClick={() => onSelect(suggestion)}>नेपाली सुझाव: <span className="font-medium">{suggestion}</span> · Use suggestion</button>;
 }
 
 // Shows the same form structure while template data is loading.
